@@ -21,17 +21,14 @@ import {
   RouteTab,
   RouteTabs,
   StateFullDataTable,
-  SystemAuthorized,
   TablerIcon,
 } from '@/components';
-import { useUserHasSystemAccess } from '@/hooks/useSystemAccess';
 import { useTableUrlFilters } from '@/hooks/useTableUrlFilters';
 import { handleApiErrors } from '@/lib/api';
 import { BanUserForm, CreateUserForm, SetRoleForm } from '../../users/forms';
 import { useUsers, useUsersApi } from '../../users/hooks';
 import { User } from '../../users/types';
-import { RoleForm } from '../forms/RoleForm';
-import { useResources, useRoleRecords, useRoleRecordsApi } from '../hooks/useRoleRecords';
+import { useResources, useRoleRecords } from '../hooks/useRoleRecords';
 import { Resource, RoleRecord } from '../types';
 
 // ─── Users tab ────────────────────────────────────────────────────────────────
@@ -365,56 +362,7 @@ export const UsersTab = () => {
 export const RolesTab = () => {
   const { page, pageSize, search, searchInput, setSearchInput, setPage, setPageSize } =
     useTableUrlFilters();
-  const rolesAsync = useRoleRecords({ page, limit: pageSize, search, includeVoided: true });
-  const { deleteRole, restoreRole, mutateRoles } = useRoleRecordsApi();
-  const { hasAccess } = useUserHasSystemAccess({ iam: ['manage'] });
-
-  const handleDelete = (role: RoleRecord) => {
-    modals.openConfirmModal({
-      title: 'Delete Role',
-      centered: true,
-      children: (
-        <Text size="sm">
-          Are you sure you want to delete <b>{role.name}</b>? Users with this role slug in their
-          profile will no longer receive these permissions.
-        </Text>
-      ),
-      labels: { confirm: 'Delete', cancel: 'Cancel' },
-      confirmProps: { color: 'red' },
-      onConfirm: async () => {
-        try {
-          await deleteRole(role.id);
-          showNotification({ title: 'Success', message: 'Role deleted', color: 'green' });
-          mutateRoles();
-        } catch (error) {
-          const e = handleApiErrors(error);
-          showNotification({
-            title: 'Error',
-            message: e.detail || 'Failed to delete',
-            color: 'red',
-          });
-        }
-      },
-    });
-  };
-
-  const handleRestore = async (role: RoleRecord) => {
-    try {
-      await restoreRole(role.id);
-      showNotification({ title: 'Success', message: 'Role restored', color: 'green' });
-      mutateRoles();
-    } catch (error) {
-      const e = handleApiErrors(error);
-      showNotification({ title: 'Error', message: e.detail || 'Failed to restore', color: 'red' });
-    }
-  };
-
-  const handleLaunchFormWorkspace = (role?: RoleRecord) => {
-    const closeWorkspace = launchWorkspace(
-      <RoleForm role={role} closeWorkspace={() => closeWorkspace()} />,
-      { width: 'wide', title: role ? 'Edit Role' : 'Create Role' }
-    );
-  };
+  const rolesAsync = useRoleRecords({ page, limit: pageSize, search });
 
   const columns = useMemo<ColumnDef<RoleRecord>[]>(
     () => [
@@ -464,97 +412,11 @@ export const RolesTab = () => {
         ),
       },
       {
-        header: 'Type',
-        id: 'type',
-        cell: ({ row: { original } }) =>
-          original.isSystem ? (
-            <Badge size="xs" variant="dot" color="gray">
-              System
-            </Badge>
-          ) : (
-            <Badge size="xs" variant="dot" color="blue">
-              Custom
-            </Badge>
-          ),
-      },
-      {
         header: 'Permissions',
         id: 'perms',
         cell: ({ row: { original } }) => (
           <Badge variant="light">{original.permissions.length}</Badge>
         ),
-      },
-      {
-        header: 'Status',
-        accessorKey: 'voided',
-        cell: ({ row: { original } }) =>
-          original.voided ? (
-            <Badge size="xs" color="red">
-              Voided
-            </Badge>
-          ) : (
-            <Badge size="xs" color="green">
-              Active
-            </Badge>
-          ),
-      },
-      {
-        id: 'actions',
-        header: '',
-        size: 0,
-        cell: ({ row: { original } }) =>
-          original.isSystem ? null : (
-            <Menu shadow="md" width={200}>
-              <Menu.Target>
-                <ActionIcon variant="subtle">
-                  <TablerIcon name="dots" size={16} />
-                </ActionIcon>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Label>Actions</Menu.Label>
-                <Menu.Divider />
-                <SystemAuthorized
-                  permissions={{ iam: ['manage'] }}
-                  unauthorizedAction={{ type: 'hide' }}
-                >
-                  <Menu.Item
-                    leftSection={<TablerIcon name="edit" size={14} />}
-                    onClick={() => handleLaunchFormWorkspace(original)}
-                  >
-                    Edit
-                  </Menu.Item>
-                </SystemAuthorized>
-                {!original.voided && (
-                  <SystemAuthorized
-                    permissions={{ iam: ['manage'] }}
-                    unauthorizedAction={{ type: 'hide' }}
-                  >
-                    <Menu.Item
-                      color="red"
-                      leftSection={<TablerIcon name="trash" size={14} />}
-                      onClick={() => handleDelete(original)}
-                    >
-                      Delete
-                    </Menu.Item>
-                  </SystemAuthorized>
-                )}
-                {original.voided && (
-                  <SystemAuthorized
-                    permissions={{ iam: ['manage'] }}
-                    unauthorizedAction={{ type: 'hide' }}
-                  >
-                    <Menu.Item
-                      color="green"
-                      leftSection={<TablerIcon name="history" size={14} />}
-                      onClick={() => handleRestore(original)}
-                    >
-                      Restore
-                    </Menu.Item>
-                  </SystemAuthorized>
-                )}
-              </Menu.Dropdown>
-            </Menu>
-          ),
       },
     ],
     []
@@ -630,7 +492,6 @@ export const RolesTab = () => {
           </Paper>
         );
       }}
-      onAdd={hasAccess ? () => handleLaunchFormWorkspace() : undefined}
       pagination={{
         totalCount: rolesAsync.totalCount,
         currentPage: page,

@@ -14,36 +14,20 @@ import {
 import { DataTable, StatusBadge, TablerIcon } from '@/components';
 import {
   DocumentExchange,
+  EXCHANGE_METHOD_LABEL,
   ExchangeDirection,
-  ExchangeMethod,
   useDocumentExchanges,
 } from '@/features/exchange';
 import { formatDateTime } from '@/lib/utils/helpers';
 
-const METHOD_LABEL: Record<ExchangeMethod, string> = {
-  [ExchangeMethod.STATION_DROPOFF]: 'Station Drop-off',
-  [ExchangeMethod.AGENT_PICKUP]: 'Agent Pickup',
-  [ExchangeMethod.OWNER_PICKUP]: 'Owner Pickup',
-  [ExchangeMethod.INHOUSE_DELIVERY]: 'In-house Delivery',
-  [ExchangeMethod.COURIER_DELIVERY]: 'Courier Delivery',
-};
-
-const STATION_METHODS: ExchangeMethod[] = [
-  ExchangeMethod.STATION_DROPOFF,
-  ExchangeMethod.OWNER_PICKUP,
-];
-
 function locationLabel(exchange: DocumentExchange): string {
-  if (STATION_METHODS.includes(exchange.method)) {
-    if (exchange.station) {
-      return `${exchange.station.name} (${exchange.station.code})`;
-    }
-    return exchange.stationId ? '—' : '—';
+  if (exchange.organization) {
+    return exchange.organization.name;
   }
   if (exchange.address) {
     return [exchange.address.level3, exchange.address.address1].filter(Boolean).join(', ');
   }
-  return exchange.addressId ? '—' : '—';
+  return '—';
 }
 
 interface AuditFieldProps {
@@ -152,7 +136,7 @@ const ExchangesPanel: React.FC<ExchangesPanelProps> = ({ foundCaseId }) => {
       {
         header: 'Method',
         id: 'method',
-        cell: ({ row: { original } }) => METHOD_LABEL[original.method] ?? original.method,
+        cell: ({ row: { original } }) => EXCHANGE_METHOD_LABEL[original.method] ?? original.method,
       },
       {
         header: 'Location',

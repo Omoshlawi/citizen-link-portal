@@ -46,9 +46,8 @@ export function HomePage() {
     },
     {
       icon: 'mapPin',
-      title: 'Nationwide Station Network',
-      description:
-        `Drop off or collect verified documents at any ${appName} partner station, or request doorstep delivery.`,
+      title: 'Trusted Places Near You',
+      description: `Drop off or collect verified documents at a ${appName} partner such as a police station or school, or request doorstep delivery.`,
     },
     {
       icon: 'lock',
@@ -84,13 +83,13 @@ export function HomePage() {
       step: '03',
       title: 'Claim & Collect',
       description:
-        'Verify ownership in a few clicks, pay a small fee, then collect at your nearest station or have it delivered to your door.',
+        'Verify ownership in a few clicks, pay a small fee, then collect it nearby or have it delivered to your door.',
     },
   ];
 
   const stats = [
     { value: '50K+', label: 'Documents Indexed' },
-    { value: '47', label: 'Partner Stations' },
+    { value: '47', label: 'Partner Places' },
     { value: '98%', label: 'Match Accuracy' },
     { value: '<2 min', label: 'Avg. Scan Time' },
   ];

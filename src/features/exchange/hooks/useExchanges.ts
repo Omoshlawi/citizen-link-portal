@@ -1,31 +1,25 @@
 import useSWR from 'swr';
 import { useListScope } from '@/hooks/useListScope';
-import { apiFetch, APIFetchResponse, constructUrl, mutate, PaginatedData } from '@/lib/api';
+import {
+  apiFetch,
+  APIFetchResponse,
+  constructUrl,
+  httpClient,
+  mutate,
+  PaginatedData,
+} from '@/lib/api';
 import {
   ActiveExchangeState,
+  Appointment,
+  CaseLookup,
   DeliveryPolicy,
   DocumentExchange,
   ExchangeDirection,
   ExchangeStatus,
+  ExchangeTarget,
   ExchangeVerification,
   VerificationStatus,
 } from '../types';
-
-export const useExchanges = (params: Record<string, any> = {}, enabled = true) => {
-  const { params: scope, ready } = useListScope('exchanges');
-  const url = constructUrl('/exchange', {
-    ...scope,
-    v: 'custom:include(verifications,station,address,createdBy,completedBy,cancelledBy)',
-    ...params,
-  });
-  const {
-    data,
-    error,
-    isLoading,
-    mutate: swrMutate,
-  } = useSWR<APIFetchResponse<PaginatedData<DocumentExchange>>>(enabled && ready ? url : null);
-  return { exchanges: data?.data?.results ?? [], isLoading, error, mutate: swrMutate };
-};
 
 export const useActiveExchange = (foundCaseId?: string) => {
   const { params: scope, ready } = useListScope('exchanges');
@@ -83,66 +77,6 @@ export const useActiveExchange = (foundCaseId?: string) => {
   };
 };
 
-export const useActiveOutboundExchange = (claimId?: string) => {
-  const { params: scope, ready } = useListScope('exchanges');
-  const url =
-    claimId && ready
-      ? constructUrl('/exchange', {
-          ...scope,
-          active: true,
-          direction: ExchangeDirection.OUTBOUND,
-          claimId,
-          v: 'custom:include(verifications,foundCase)',
-        })
-      : null;
-
-  const {
-    data,
-    error,
-    isLoading,
-    mutate: swrMutate,
-  } = useSWR<
-    APIFetchResponse<PaginatedData<DocumentExchange & { verifications: ExchangeVerification[] }>>
-  >(url);
-
-  const exchangeList = data?.data?.results ?? [];
-  const activeExchange = exchangeList.find(
-    (ex) => ex.status === ExchangeStatus.SCHEDULED || ex.status === ExchangeStatus.IN_PROGRESS
-  );
-  const pendingVerification = activeExchange?.verifications?.find(
-    (v) => v.status === VerificationStatus.PENDING
-  );
-
-  const exchange: ActiveExchangeState = activeExchange
-    ? {
-        hasActiveExchange: true,
-        exchangeId: activeExchange.id,
-        exchangeNumber: activeExchange.exchangeNumber,
-        status: activeExchange.status,
-        scheduledAt: activeExchange.scheduledAt,
-        expiresAt: pendingVerification?.expiresAt,
-        attempts: pendingVerification?.attempts,
-        maxAttempts: pendingVerification?.maxAttempts,
-        holdingStationId:
-          activeExchange.foundCase?.custodyStatus === 'IN_CUSTODY'
-            ? activeExchange.foundCase.currentStationId
-            : null,
-      }
-    : { hasActiveExchange: false };
-
-  return {
-    exchange,
-    hasActiveExchange: !!activeExchange,
-    hasActiveVerification:
-      !!activeExchange &&
-      activeExchange.status === ExchangeStatus.IN_PROGRESS &&
-      !!pendingVerification,
-    isLoading,
-    error,
-    mutate: swrMutate,
-  };
-};
-
 export const useDocumentExchanges = (foundCaseId?: string) => {
   const { params: scope, ready } = useListScope('exchanges');
   const url =
@@ -152,7 +86,7 @@ export const useDocumentExchanges = (foundCaseId?: string) => {
           foundCaseId,
           orderBy: '-createdAt',
           limit: 50,
-          v: 'custom:include(station,address,createdBy,completedBy,cancelledBy)',
+          v: 'custom:include(organization,address,createdBy,completedBy,cancelledBy)',
         })
       : null;
   const {
@@ -171,123 +105,74 @@ export const useDeliveryPolicy = () => {
   return { policy: data?.data ?? null, isLoading, error };
 };
 
-export const useExchangeApi = () => {
-  const issueCode = async (foundCaseId: string): Promise<DocumentExchange> => {
-    const res = await apiFetch<DocumentExchange>(
-      constructUrl('/exchange/issue-code', { direction: ExchangeDirection.INBOUND, foundCaseId }),
-      { method: 'POST' }
-    );
-    mutate('/exchange');
-    mutate('/documents/cases');
-    return res.data;
-  };
-
-  const verifyCode = async (
-    foundCaseId: string,
-    data: { code: string }
-  ): Promise<DocumentExchange> => {
-    try {
-      const res = await apiFetch<DocumentExchange>(
-        constructUrl('/exchange/verify-code', {
-          direction: ExchangeDirection.INBOUND,
-          foundCaseId,
-        }),
-        { method: 'POST', data }
-      );
-      mutate('/documents/cases');
-      return res.data;
-    } finally {
-      mutate('/exchange');
-    }
-  };
-
-  const cancelExchange = async (foundCaseId: string, data: { reason: string }): Promise<void> => {
-    await apiFetch(
-      constructUrl('/exchange/withdraw', { direction: ExchangeDirection.INBOUND, foundCaseId }),
-      { method: 'POST', data }
-    );
-    mutate('/exchange');
-    mutate('/documents/cases');
-  };
-
-  const cancelVerification = async (
-    foundCaseId: string,
-    data: { reason: string }
-  ): Promise<void> => {
-    await apiFetch(
-      constructUrl('/exchange/cancel-code', { direction: ExchangeDirection.INBOUND, foundCaseId }),
-      { method: 'POST', data }
-    );
-    mutate('/exchange');
-  };
-
-  const issueOutboundCode = async (exchangeNumber: string): Promise<DocumentExchange> => {
-    const res = await apiFetch<DocumentExchange>(
-      constructUrl('/exchange/issue-code', {
-        direction: ExchangeDirection.OUTBOUND,
-        exchangeNumber,
-      }),
-      { method: 'POST' }
-    );
-    mutate('/exchange');
-    mutate('/claim');
-    return res.data;
-  };
-
-  const verifyOutboundCode = async (
-    exchangeNumber: string,
-    data: { code: string }
-  ): Promise<DocumentExchange> => {
-    try {
-      const res = await apiFetch<DocumentExchange>(
-        constructUrl('/exchange/verify-code', {
-          direction: ExchangeDirection.OUTBOUND,
-          exchangeNumber,
-        }),
-        { method: 'POST', data }
-      );
-      mutate('/claim');
-      return res.data;
-    } finally {
-      mutate('/exchange');
-    }
-  };
-
-  const cancelOutboundVerification = async (
-    exchangeNumber: string,
-    data: { reason: string }
-  ): Promise<void> => {
-    await apiFetch(
-      constructUrl('/exchange/cancel-code', {
-        direction: ExchangeDirection.OUTBOUND,
-        exchangeNumber,
-      }),
-      { method: 'POST', data }
-    );
-    mutate('/exchange');
-  };
-
-  const failDelivery = async (exchangeNumber: string, data: { reason: string }): Promise<void> => {
-    await apiFetch(constructUrl('/exchange/fail-delivery', { exchangeNumber }), {
-      method: 'POST',
-      data,
-    });
-    mutate('/exchange');
-    mutate('/claim');
-  };
-
-  const getDeliveryLabelUrl = (exchangeNumber: string): string =>
-    constructUrl(`/exchange/delivery-label/${exchangeNumber}`, {});
-
+/** Who is due at the active organization, or coming for a document it holds. */
+export const useAppointments = (params: Record<string, any> = {}, enabled = true) => {
+  const { data, error, isLoading } = useSWR<APIFetchResponse<PaginatedData<Appointment>>>(
+    enabled ? constructUrl('/exchange/appointments', params) : null
+  );
   return {
-    issueCode,
-    verifyCode,
-    cancelExchange,
-    cancelVerification,
-    issueOutboundCode,
-    verifyOutboundCode,
-    cancelOutboundVerification,
-    failDelivery,
-    getDeliveryLabelUrl,
+    appointments: data?.data?.results ?? [],
+    totalCount: data?.data?.totalCount ?? 0,
+    error,
+    isLoading,
   };
 };
+
+/** One document by its exact case, claim or exchange number, with what can be done right now. */
+export const useCaseLookup = (number: string | null) => {
+  const { data, error, isLoading } = useSWR<APIFetchResponse<CaseLookup>>(
+    number ? constructUrl('/documents/cases/lookup', { number }) : null,
+    null,
+    // An unknown number stays unknown, so don't ask again by itself
+    { shouldRetryOnError: false }
+  );
+  return { found: error ? undefined : data?.data, error, isLoading };
+};
+
+/** The API finds an inbound exchange by its document and an outbound one by its number. */
+const targetQuery = ({ direction, foundCaseId, exchangeNumber }: ExchangeTarget) =>
+  direction === ExchangeDirection.INBOUND
+    ? { direction, foundCaseId }
+    : { direction, exchangeNumber };
+
+/** A code can move a document, so everything showing where it is reloads. */
+const refresh = () => {
+  ['/exchange', '/documents/cases', '/document-custody', '/claim'].forEach(mutate);
+};
+
+const post = async (url: string, data?: object) => {
+  try {
+    await apiFetch(url, { method: 'POST', data });
+  } finally {
+    // A refused code uses up an attempt, so reload then too
+    refresh();
+  }
+};
+
+export const useExchangeApi = () => ({
+  /** Sends a new code to the finder or owner; an earlier one stops working. */
+  issueCode: (target: ExchangeTarget) =>
+    post(constructUrl('/exchange/issue-code', targetQuery(target))),
+
+  verifyCode: (target: ExchangeTarget, code: string) =>
+    post(constructUrl('/exchange/verify-code', targetQuery(target)), { code }),
+
+  cancelCode: (target: ExchangeTarget, reason: string) =>
+    post(constructUrl('/exchange/cancel-code', targetQuery(target)), { reason }),
+
+  failDelivery: (exchangeNumber: string, reason: string) =>
+    post(constructUrl('/exchange/fail-delivery', { exchangeNumber }), { reason }),
+
+  downloadDeliveryLabel: async (exchangeNumber: string) => {
+    const response = await httpClient.get(
+      constructUrl('/api/exchange/delivery-label', { exchangeNumber }),
+      { responseType: 'blob' }
+    );
+    const url = URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `label-${exchangeNumber}.pdf`;
+    link.click();
+    URL.revokeObjectURL(url);
+  },
+});

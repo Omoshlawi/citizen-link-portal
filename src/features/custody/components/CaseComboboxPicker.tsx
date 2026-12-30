@@ -1,16 +1,11 @@
 import React from 'react';
 import { Combobox, Group, Input, Pill, PillsInput, Text, useCombobox } from '@mantine/core';
-
-interface CaseOption {
-  foundCaseId: string;
-  caseNumber: string;
-  typeName: string;
-}
+import { CustodyDocument } from '../types';
 
 interface CaseComboboxPickerProps {
   selectedIds: string[];
   labels: Record<string, string>;
-  options: CaseOption[];
+  options: CustodyDocument[];
   isLoading: boolean;
   search: string;
   error?: string;
@@ -32,7 +27,7 @@ export const CaseComboboxPicker: React.FC<CaseComboboxPickerProps> = ({
   onSearchChange,
   onAdd,
   onRemove,
-  placeholder = 'Search by case number or document type…',
+  placeholder = 'Search by case number…',
 }) => {
   const combobox = useCombobox({ onDropdownClose: () => combobox.resetSelectedOption() });
 
@@ -43,7 +38,7 @@ export const CaseComboboxPicker: React.FC<CaseComboboxPickerProps> = ({
         onOptionSubmit={(val) => {
           const option = options.find((o) => o.foundCaseId === val);
           if (option) {
-            onAdd(val, `${option.caseNumber} · ${option.typeName}`);
+            onAdd(val, `${option.caseNumber} · ${option.documentType ?? 'Document'}`);
             combobox.closeDropdown();
           }
         }}
@@ -84,7 +79,7 @@ export const CaseComboboxPicker: React.FC<CaseComboboxPickerProps> = ({
             {isLoading ? (
               <Combobox.Empty>Searching…</Combobox.Empty>
             ) : options.length === 0 ? (
-              <Combobox.Empty>No matching cases found</Combobox.Empty>
+              <Combobox.Empty>No matching documents</Combobox.Empty>
             ) : (
               options.map((option) => (
                 <Combobox.Option key={option.foundCaseId} value={option.foundCaseId}>
@@ -93,7 +88,7 @@ export const CaseComboboxPicker: React.FC<CaseComboboxPickerProps> = ({
                       {option.caseNumber}
                     </Text>
                     <Text size="xs" c="dimmed">
-                      {option.typeName}
+                      {option.documentType ?? '—'}
                     </Text>
                   </Group>
                 </Combobox.Option>

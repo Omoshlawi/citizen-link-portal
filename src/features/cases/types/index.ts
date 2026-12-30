@@ -1,13 +1,12 @@
 import { User } from 'better-auth';
 import { z } from 'zod';
-import { Station } from '@/features/custody/types';
 import { ExchangeStatus } from '@/features/exchange';
 import {
   CaseDocumentSchema,
   FoundDocumentCaseSchema,
   LostDocumentCaseSchema,
-  StationIntakeSchema,
   UpdateCaseDetailsSchema,
+  WalkInSchema,
 } from '../utils';
 
 export interface DocumentCase {
@@ -45,7 +44,7 @@ export enum LostDocumentCaseStatus {
 
 export enum FoundDocumentCaseStatus {
   DRAFT = 'DRAFT', // When the document is in draft status
-  SUBMITTED = 'SUBMITTED', // When the document is submitted by the user to pickup station/point
+  SUBMITTED = 'SUBMITTED', // When the document is submitted by the user to an organization
   VERIFIED = 'VERIFIED', // When the document is verified by the admin
   REJECTED = 'REJECTED', // When the document is rejected by the admin
   COMPLETED = 'COMPLETED', // When the document is reunited with the owner
@@ -102,13 +101,13 @@ export interface FoundDocumentCase {
   status: FoundDocumentCaseStatus;
   custodyStatus?: CustodyStatus;
   exchanges?: Array<{ status: ExchangeStatus; scheduledAt: string }>;
-  currentStationId?: string;
-  currentStation?: Station;
-  /** FINDER_APP: the reporter is the finder. STATION_INTAKE: a station logged a walk-in; no finder recorded. */
+  /** Who holds it now; nobody while it is with the finder or on the way. */
+  currentOrganizationId?: string | null;
+  currentOrganization?: { id: string; name: string } | null;
+  /** FINDER_APP: the reporter is the finder. WALK_IN: staff took it in at the counter; no finder recorded. */
   source?: FoundCaseSource;
-  /** STATION_INTAKE: the station the document was handed in at (fixed at intake). */
-  intakeStationId?: string | null;
-  intakeStation?: Station | null;
+  /** WALK_IN: where the document was handed in. */
+  intakeOrganization?: { id: string; name: string } | null;
   createdAt: string;
   updatedAt: string;
   pointAwarded: number;
@@ -117,7 +116,7 @@ export interface FoundDocumentCase {
 
 export enum FoundCaseSource {
   FINDER_APP = 'FINDER_APP',
-  STATION_INTAKE = 'STATION_INTAKE',
+  WALK_IN = 'WALK_IN',
 }
 export interface DocumentField {
   id: string;
@@ -316,16 +315,8 @@ export interface SecurityQuestion {
 }
 
 export type FoundDocumentCaseFormData = z.infer<typeof FoundDocumentCaseSchema>;
-export type StationIntakeFormData = z.infer<typeof StationIntakeSchema>;
+export type WalkInFormData = z.infer<typeof WalkInSchema>;
 export type UpdateCaseDetailsFormData = z.infer<typeof UpdateCaseDetailsSchema>;
 
 export type LostDocumentCaseFormData = z.infer<typeof LostDocumentCaseSchema>;
 export type CaseDocumentFormData = z.infer<typeof CaseDocumentSchema>;
-
-/** A found case offered by the custody operation pickers. */
-export interface CustodyCandidate {
-  id: string;
-  caseNumber: string;
-  foundDocumentCase: { id: string } | null;
-  document: { type: { name: string } | null } | null;
-}

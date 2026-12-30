@@ -51,13 +51,14 @@ import {
 import {
   CustodyListPage,
   DocumentOperationTypesPage,
-  PickupStationsPage,
-  StaffStationOperationsPage,
+  HeldDocumentsTab,
+  OperationsTab,
 } from './features/custody/pages';
 import { DashboardLayout } from './features/dashboard/components';
 import { RequirePagePermission, RequireStaffAccess } from './features/dashboard/navigation';
 import { DashboardPage } from './features/dashboard/pages/DashboardPage';
 import { ConfirmDeliveryPage, OpenCasePage } from './features/deep-link/pages';
+import { HandoversPage } from './features/exchange/pages';
 import { AuthLayout, LoginRequired } from './features/landing/components';
 import LandingLayout from './features/landing/pages/LandingLayout';
 import { RecordedMatchesTab, SemanticMatchesTab } from './features/matches/components';
@@ -69,16 +70,17 @@ import {
   MatchImagesRoute,
 } from './features/matches/pages';
 import {
+  OrganizationContextRequired,
+  OrganizationSelectionLayout,
+} from './features/organization-context/components';
+import { OrganizationSelectionPage } from './features/organization-context/pages';
+import { OrganizationsPage } from './features/organizations/pages';
+import {
   PasswordSettings,
   ProfileSettings,
   SettingsPage,
   TwoFactorSettings,
 } from './features/settings';
-import {
-  StationContextRequired,
-  StationSelectionLayout,
-} from './features/station-context/components';
-import { StationSelectionPage } from './features/station-context/pages';
 import { StatusTransitionsPage } from './features/status-transitions/pages';
 import { TemplateDetailPage, TemplatesPage } from './features/templates/pages';
 import UiComponents from './features/ui/UiComponents';
@@ -156,24 +158,24 @@ const router = createBrowserRouter([
     ],
   },
   {
-    path: '/select-station',
+    path: '/select-organization',
     element: (
       <LoginRequired redirectTo="/login">
         <RequireStaffAccess>
-          <StationSelectionLayout />
+          <OrganizationSelectionLayout />
         </RequireStaffAccess>
       </LoginRequired>
     ),
-    children: [{ index: true, element: <StationSelectionPage /> }],
+    children: [{ index: true, element: <OrganizationSelectionPage /> }],
   },
   {
     path: '/dashboard',
     element: (
       <LoginRequired>
         <RequireStaffAccess>
-          <StationContextRequired>
+          <OrganizationContextRequired>
             <DashboardLayout />
-          </StationContextRequired>
+          </OrganizationContextRequired>
         </RequireStaffAccess>
       </LoginRequired>
     ),
@@ -268,18 +270,18 @@ const router = createBrowserRouter([
           },
           {
             path: 'custody',
-            element: gated('custody', <Outlet />),
-            children: [{ index: true, element: <CustodyListPage /> }],
+            element: gated('custody', <CustodyListPage />),
+            children: [
+              { index: true, element: <HeldDocumentsTab /> },
+              { path: 'operations', element: <OperationsTab /> },
+            ],
           },
+          { path: 'handovers', element: gated('handovers', <HandoversPage />) },
           {
             path: 'document-operation-types',
             element: gated('document-operation-types', <DocumentOperationTypesPage />),
           },
-          { path: 'stations', element: gated('stations', <PickupStationsPage />) },
-          {
-            path: 'operation-scope',
-            element: gated('operation-scope', <StaffStationOperationsPage />),
-          },
+          { path: 'organizations', element: gated('organizations', <OrganizationsPage />) },
           { path: 'components', element: <UiComponents /> },
           {
             path: 'document-types',

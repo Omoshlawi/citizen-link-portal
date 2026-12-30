@@ -44,18 +44,18 @@ const navConfig: NavEntry[] = [
   },
   {
     type: 'group',
-    label: 'Document Custody',
+    label: 'Our Documents',
     items: [
-      { icon: 'buildingWarehouse', label: 'Custody Operation', href: 'custody' },
-      { icon: 'buildingStore', label: 'Stations', href: 'stations' },
-      { icon: 'userCog', label: 'Staff Operations Scope', href: 'operation-scope' },
-      { icon: 'settingsAutomation', label: 'Operation Types', href: 'document-operation-types' },
+      { icon: 'arrowsExchange', label: 'Handovers', href: 'handovers' },
+      { icon: 'buildingWarehouse', label: 'Custody', href: 'custody' },
     ],
   },
   {
     type: 'group',
     label: 'Configuration',
     items: [
+      { icon: 'building', label: 'Organizations', href: 'organizations' },
+      { icon: 'settingsAutomation', label: 'Operation Types', href: 'document-operation-types' },
       { icon: 'idBadge2', label: 'Document Types', href: 'document-types' },
       { icon: 'messageQuestion', label: 'Transition Reasons', href: 'status-transition-reasons' },
       { icon: 'template', label: 'Templates', href: 'templates' },

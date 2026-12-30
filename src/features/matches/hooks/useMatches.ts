@@ -5,7 +5,7 @@ import { APIFetchResponse, constructUrl, PaginatedData } from '@/lib/api';
 import { Match } from '../types';
 
 export const useMatches = (params: Record<string, any> = {}) => {
-  const { params: scope, ready } = useListScope('matches', { atActiveStation: true });
+  const { params: scope, ready } = useListScope('matches');
   const url = constructUrl('/matching', {
     ...scope,
     v: 'custom:include(lostDocumentCase:include(case:include(document:include(type))),foundDocumentCase:include(case:include(document:include(type))))',

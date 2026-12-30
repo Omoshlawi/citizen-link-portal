@@ -1,17 +1,7 @@
 import { useMemo } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
 import { Link, Outlet, useSearchParams } from 'react-router-dom';
-import {
-  Anchor,
-  Badge,
-  Button,
-  Group,
-  Select,
-  Stack,
-  Text,
-  TextInput,
-  Tooltip,
-} from '@mantine/core';
+import { Anchor, Badge, Button, Group, Select, Stack, Text, TextInput } from '@mantine/core';
 import {
   DashboardPageHeader,
   RouteTab,
@@ -22,10 +12,9 @@ import {
 } from '@/components';
 import { launchWorkspace } from '@/components/Workspace';
 import { useDocumentTypes } from '@/features/admin/hooks/useDocumentTypes';
-import { useCanPerformAtStation } from '@/features/custody/hooks/useCustody';
 import { useTableUrlFilters } from '@/hooks/useTableUrlFilters';
 import { formatDate } from '@/lib/utils/helpers';
-import { LostDocumentCaseForm, StationIntakeForm } from '../forms';
+import { LostDocumentCaseForm } from '../forms';
 import { useDocumentCases } from '../hooks';
 import {
   CustodyStatus,
@@ -82,9 +71,6 @@ export const DocumentCasesTable = ({ type: activeTab }: { type: CaseTab }) => {
   } = useTableUrlFilters();
 
   const extractionStatus = searchParams.get('extractionStatus');
-  // Logging a walk-in records a RECEIPT at the active station, so it needs that grant
-  const { allowed: canReceive } = useCanPerformAtStation('RECEIPT');
-  const receiveHint = "You aren't granted Receipt at this station";
 
   const setExtractionStatus = (value: string | null) => {
     setSearchParams(
@@ -137,10 +123,10 @@ export const DocumentCasesTable = ({ type: activeTab }: { type: CaseTab }) => {
 
   const vParam =
     activeTab === 'found'
-      ? 'custom:include(foundDocumentCase:include(currentStation),document:include(type),user,extractions)'
+      ? 'custom:include(foundDocumentCase:include(currentOrganization),document:include(type),user,extractions)'
       : activeTab === 'lost'
         ? 'custom:include(lostDocumentCase,document:include(type),user,extractions)'
-        : 'custom:include(foundDocumentCase,lostDocumentCase,document:include(type),user,extractions)';
+        : 'custom:include(foundDocumentCase:include(currentOrganization),lostDocumentCase,document:include(type),user,extractions)';
 
   const documentCasesAsync = useDocumentCases({
     v: vParam,
@@ -287,15 +273,10 @@ export const DocumentCasesTable = ({ type: activeTab }: { type: CaseTab }) => {
         },
       },
       {
-        header: 'Current Station',
-        id: 'currentStation',
-        cell: ({ row: { original } }) => {
-          const status = original.foundDocumentCase?.currentStation?.name;
-          if (!status) {
-            return '—';
-          }
-          return status;
-        },
+        header: 'Held By',
+        id: 'currentOrganization',
+        cell: ({ row: { original } }) =>
+          original.foundDocumentCase?.currentOrganization?.name ?? '—',
       },
     ],
     [activeTab]
@@ -325,26 +306,6 @@ export const DocumentCasesTable = ({ type: activeTab }: { type: CaseTab }) => {
             >
               Report Lost
             </Button>
-            <Tooltip label={receiveHint} disabled={canReceive}>
-              <Button
-                size="xs"
-                variant="light"
-                color="teal"
-                leftSection={<TablerIcon name="fileCheck" size={14} />}
-                disabled={!canReceive}
-                onClick={() => {
-                  const dismiss = launchWorkspace(
-                    <StationIntakeForm
-                      onSuccess={() => dismiss()}
-                      closeWorkspace={() => dismiss()}
-                    />,
-                    { title: 'Receive Walk-in Document' }
-                  );
-                }}
-              >
-                Receive Walk-in
-              </Button>
-            </Tooltip>
           </Group>
           <TextInput
             placeholder="Search cases..."

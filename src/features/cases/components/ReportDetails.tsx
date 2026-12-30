@@ -1,7 +1,6 @@
 import React from 'react';
 import { Badge, Button, Grid, Group, Stack, Text } from '@mantine/core';
 import { launchWorkspace, SectionTitle, StatusBadge, TablerIcon } from '@/components';
-import { useStation } from '@/features/custody/hooks/useStations';
 import { useUserHasSystemAccess } from '@/hooks/useSystemAccess';
 import RejectFoundDocumentCaseForm from '../forms/RejectFoundDocumentCaseForm';
 import VerifyFoundDocumentCaseForm from '../forms/VerifyFoundDocumentCaseForm';
@@ -38,10 +37,7 @@ const ReportDetails: React.FC<ReportDetailsProps> = ({
 
   const isLostReport = !!lostDocumentCase;
   const isFoundReport = !!foundDocumentCase;
-  const isIntake = foundDocumentCase?.source === FoundCaseSource.STATION_INTAKE;
-  const { station: intakeStation } = useStation(
-    isIntake ? foundDocumentCase?.intakeStationId : null
-  );
+  const isWalkIn = foundDocumentCase?.source === FoundCaseSource.WALK_IN;
 
   const CaseNotes = () => (
     <>
@@ -171,7 +167,9 @@ const ReportDetails: React.FC<ReportDetailsProps> = ({
               How It Came In
             </Text>
             <Text>
-              {isIntake ? `Walk-in at ${intakeStation?.name ?? '—'}` : 'Reported by finder'}
+              {isWalkIn
+                ? `Walk-in at ${foundDocumentCase?.intakeOrganization?.name ?? '—'}`
+                : 'Reported by finder'}
             </Text>
           </Grid.Col>
         </Grid>

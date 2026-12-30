@@ -1,4 +1,4 @@
 export { default as CustodyListPage } from './CustodyListPage';
+export { HeldDocumentsTab } from './HeldDocumentsTab';
+export { OperationsTab } from './OperationsTab';
 export { default as DocumentOperationTypesPage } from './DocumentOperationTypesPage';
-export { default as PickupStationsPage } from './PickupStationsPage';
-export { default as StaffStationOperationsPage } from './StaffStationOperationsPage';

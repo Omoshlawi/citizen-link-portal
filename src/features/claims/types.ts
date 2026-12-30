@@ -31,7 +31,6 @@ export interface Claim {
   matchId: string;
   match?: Match;
   status: ClaimStatus;
-  pickupStationId?: string;
   preferredHandoverDate?: string;
   verification: ClaimVerification;
   createdAt: string;

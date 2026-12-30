@@ -9,7 +9,6 @@ import {
   TablerIcon,
 } from '@/components';
 import { TablerIconName } from '@/components/TablerIcon';
-import { usePagePermissions } from '@/features/dashboard/navigation/usePagePermissions';
 import { useActiveExchange } from '@/features/exchange';
 import { CaseCollectionAlert, CaseExtractionAlert, DocumentCaseActions } from '../components';
 import { useDocumentCase } from '../hooks';
@@ -35,7 +34,6 @@ const DocumentCaseDetail = () => {
   // Must be before any early returns — SWR skips fetch when foundCaseId is undefined
   const foundCaseId = reportData?.foundDocumentCase?.id;
   const { hasActiveVerification } = useActiveExchange(foundCaseId);
-  const { canAccess } = usePagePermissions();
 
   if (isLoading) {
     return <DocumentCaseDetailSkeleton />;
@@ -66,7 +64,7 @@ const DocumentCaseDetail = () => {
     ...(!isLostCase
       ? [{ value: 'exchanges', label: 'Exchanges', icon: 'arrowsExchange' } as RouteTab]
       : []),
-    ...(!isLostCase && canAccess('custody')
+    ...(!isLostCase
       ? [{ value: 'custody', label: 'Custody', icon: 'buildingWarehouse' } as RouteTab]
       : []),
   ];
@@ -132,7 +130,7 @@ const DocumentCaseDetail = () => {
         documentCase={reportData}
       />
 
-      {hasActiveVerification && <CaseCollectionAlert documentCase={reportData} />}
+      {hasActiveVerification && <CaseCollectionAlert />}
 
       <Stack gap="md">
         <RouteTabs basePath={`/dashboard/cases/${reportData.id}`} tabs={tabs} iconSize={16} />

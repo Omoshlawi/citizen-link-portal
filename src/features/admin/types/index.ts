@@ -1,10 +1,5 @@
 import { z } from 'zod';
-import {
-  DocumentTypeSchema,
-  RoleSchema,
-  SystemSettingSchema,
-  TransitionReasonSchema,
-} from '../utils';
+import { DocumentTypeSchema, SystemSettingSchema, TransitionReasonSchema } from '../utils';
 
 export interface DocumentType {
   id: string;
@@ -74,28 +69,15 @@ export interface Resource extends ResourceAction {
   actions: ResourceAction[];
 }
 
-export interface PermissionGrant {
-  resource: string;
-  action: string;
-}
-
+/** A platform role. Fixed in code. */
 export interface RoleRecord {
-  /** The slug, for a system role. */
-  id: string;
-  name: string;
   slug: string;
-  description: string | null;
-  /** `admin` and `user`: fixed in code and not editable. */
-  isSystem: boolean;
-  voided: boolean;
-  createdAt: string | null;
-  updatedAt: string | null;
+  name: string;
+  description: string;
   permissions: RolePermission[];
 }
 
 export type EffectivePermissions = Record<string, string[]>;
-
-export type RoleFormData = z.infer<typeof RoleSchema>;
 
 export interface SystemSetting {
   id: string;

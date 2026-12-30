@@ -4,17 +4,16 @@ import { useListScope } from '@/hooks/useListScope';
 import { apiFetch, APIFetchResponse, constructUrl, mutate, PaginatedData, useApi } from '@/lib/api';
 import {
   CaseDocumentFormData,
-  CustodyCandidate,
   DocumentCase,
   DocumentImage,
   ExtractionStatus,
   FoundDocumentCaseFormData,
   LostDocumentCaseFormData,
-  StationIntakeFormData,
+  WalkInFormData,
 } from '../types';
 
 export const useDocumentCases = (params: Record<string, any> = {}) => {
-  const { params: scope, ready } = useListScope('cases', { atActiveStation: true });
+  const { params: scope, ready } = useListScope('cases');
   const url = constructUrl(`/documents/cases`, { ...scope, ...params });
   const { data, error, mutate, isLoading } = useApi<APIFetchResponse<PaginatedData<DocumentCase>>>(
     ready ? url : null
@@ -29,16 +28,9 @@ export const useDocumentCases = (params: Record<string, any> = {}) => {
     mutate,
   };
 };
-/** Found cases to add to a custody operation. Minimal fields, reachable across stations. */
-export const useCustodyCandidates = (params: Record<string, any> = {}) => {
-  const url = constructUrl(`/documents/cases/custody-candidates`, params);
-  const { data, isLoading } = useApi<APIFetchResponse<PaginatedData<CustodyCandidate>>>(url);
-  return { cases: data?.data?.results ?? [], isLoading };
-};
-
 export const useDocumentCase = (reportId?: string) => {
   const url = constructUrl(`/documents/cases/${reportId}`, {
-    v: 'custom:include(foundDocumentCase,lostDocumentCase,document:include(type, images),document:include(additionalFields),extractions)',
+    v: 'custom:include(foundDocumentCase:include(currentOrganization,intakeOrganization),lostDocumentCase,document:include(type, images),document:include(additionalFields),extractions)',
   });
   const { data, error, mutate, isLoading } = useApi<APIFetchResponse<DocumentCase>>(
     reportId ? url : null,
@@ -90,7 +82,7 @@ export const createFoundDocumentCase = async (payload: FoundDocumentCaseFormData
   return foundDocumentCase.data;
 };
 
-export const createStationIntakeCase = async (payload: StationIntakeFormData) => {
+export const receiveWalkIn = async (payload: WalkInFormData) => {
   const intakeCase = await apiFetch<{ id: string; caseNumber: string }>(
     '/documents/cases/found/intake',
     {
@@ -99,6 +91,7 @@ export const createStationIntakeCase = async (payload: StationIntakeFormData) =>
     }
   );
   mutate('/documents/cases');
+  mutate('/document-custody');
   return intakeCase.data;
 };
 

@@ -50,8 +50,8 @@ const DeliveryPolicyNotice: React.FC<DeliveryPolicyNoticeProps> = ({ visible }) 
           <strong>one free reschedule</strong>.
         </List.Item>
         <List.Item>
-          After <strong>{policy.maxAttempts} failed attempts</strong>, in-person collection at a
-          station is required.
+          After <strong>{policy.maxAttempts} failed attempts</strong>, in-person collection is
+          required.
         </List.Item>
       </List>
       <Text size="xs" c="dimmed" mt={8}>

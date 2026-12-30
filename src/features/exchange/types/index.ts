@@ -4,12 +4,20 @@ export enum ExchangeDirection {
 }
 
 export enum ExchangeMethod {
-  STATION_DROPOFF = 'STATION_DROPOFF',
+  FINDER_DROPOFF = 'FINDER_DROPOFF',
   AGENT_PICKUP = 'AGENT_PICKUP',
   OWNER_PICKUP = 'OWNER_PICKUP',
   INHOUSE_DELIVERY = 'INHOUSE_DELIVERY',
   COURIER_DELIVERY = 'COURIER_DELIVERY',
 }
+
+export const EXCHANGE_METHOD_LABEL: Record<ExchangeMethod, string> = {
+  [ExchangeMethod.FINDER_DROPOFF]: 'Finder drop-off',
+  [ExchangeMethod.AGENT_PICKUP]: 'Agent pickup',
+  [ExchangeMethod.OWNER_PICKUP]: 'Owner pickup',
+  [ExchangeMethod.INHOUSE_DELIVERY]: 'In-house delivery',
+  [ExchangeMethod.COURIER_DELIVERY]: 'Courier delivery',
+};
 
 export enum ExchangeStatus {
   SCHEDULED = 'SCHEDULED',
@@ -40,12 +48,6 @@ export interface ExchangeVerification {
 export interface ExchangeUser {
   id: string;
   name: string;
-}
-
-export interface ExchangeStation {
-  id: string;
-  name: string;
-  code: string;
 }
 
 export interface ExchangeAddress {
@@ -84,7 +86,7 @@ export interface DocumentExchange {
   status: ExchangeStatus;
   foundCaseId: string;
   claimId?: string | null;
-  stationId?: string | null;
+  organizationId?: string | null;
   addressId?: string | null;
   scheduledAt: string;
   completedAt?: string | null;
@@ -93,15 +95,13 @@ export interface DocumentExchange {
   createdById: string;
   completedById?: string | null;
   deliveryZone?: DeliveryZone | null;
-  stationSnapshot?: Record<string, string> | null;
   addressSnapshot?: Record<string, string> | null;
   courierProvider?: string | null;
   trackingNumber?: string | null;
   createdAt: string;
   updatedAt: string;
   verifications?: ExchangeVerification[];
-  foundCase?: { custodyStatus: string; currentStationId: string | null } | null;
-  station?: ExchangeStation | null;
+  organization?: { id: string; name: string } | null;
   address?: ExchangeAddress | null;
   createdBy?: ExchangeUser | null;
   completedBy?: ExchangeUser | null;
@@ -117,7 +117,42 @@ export interface ActiveExchangeState {
   expiresAt?: string;
   attempts?: number;
   maxAttempts?: number;
-  code?: string;
-  /** Station currently holding the document; null when not in custody at a station. */
-  holdingStationId?: string | null;
+}
+
+/** What finds an exchange when working with its code. */
+export interface ExchangeTarget {
+  direction: ExchangeDirection;
+  foundCaseId: string;
+  exchangeNumber: string;
+}
+
+export interface Appointment extends ExchangeTarget {
+  method: ExchangeMethod;
+  status: ExchangeStatus;
+  scheduledAt: string;
+  caseNumber: string;
+  documentType: string | null;
+}
+
+export type CodeAction = 'ISSUE_CODE' | 'RESEND_CODE' | 'ENTER_CODE' | 'REVOKE_CODE';
+
+/** What staff see for a number: names and numbers masked, and only what they can do now. */
+export interface CaseLookup {
+  foundCaseId: string;
+  caseNumber: string;
+  documentType: string | null;
+  maskedName: string | null;
+  maskedNumber: string | null;
+  status: string;
+  custodyStatus: string;
+  exchange: {
+    exchangeNumber: string;
+    direction: ExchangeDirection;
+    method: ExchangeMethod;
+    status: ExchangeStatus;
+    codeExpiresAt: string | null;
+    attemptsLeft: number | null;
+  } | null;
+  actions: CodeAction[];
+  paymentRequired: boolean;
 }

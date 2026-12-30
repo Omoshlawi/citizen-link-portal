@@ -2,12 +2,16 @@ import { ReactNode } from 'react';
 import { Alert, Button, Center, Loader, Stack, Text } from '@mantine/core';
 import { TablerIcon } from '@/components';
 import { useMyPermissions } from '@/features/admin/hooks/useRoleRecords';
+import { useMemberships } from '@/features/organization-context/hooks';
 import { authClient } from '@/lib/api';
-import { hasAnyPermission } from './permissions';
+import { hasAnyPermission, PLATFORM_STAFF } from './permissions';
 
-/** Keeps the portal to users with `staffAccess: portal`; everyone else gets a way out. */
+/** Keeps the portal to platform staff and members of an organization; others get a way out. */
 export const RequireStaffAccess = ({ children }: { children: ReactNode }) => {
-  const { permissions, isLoading, error } = useMyPermissions();
+  const platform = useMyPermissions();
+  const membership = useMemberships();
+  const isLoading = platform.isLoading || membership.isLoading;
+  const error = platform.error ?? membership.error;
 
   if (isLoading) {
     return (
@@ -27,12 +31,14 @@ export const RequireStaffAccess = ({ children }: { children: ReactNode }) => {
     );
   }
 
-  if (!hasAnyPermission(permissions, { staffAccess: ['portal'] })) {
+  if (!hasAnyPermission(platform.permissions, PLATFORM_STAFF) && !membership.memberships.length) {
     return (
       <Center h="100vh" p="md">
         <Stack align="center" gap="md" maw={420}>
           <TablerIcon name="lock" size={32} />
-          <Text ta="center">This portal is for staff. Your account doesn't have access to it.</Text>
+          <Text ta="center">
+            This portal is for staff. Ask your organization's administrator to invite you.
+          </Text>
           <Button variant="default" onClick={() => authClient.signOut()}>
             Sign out
           </Button>

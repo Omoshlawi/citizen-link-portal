@@ -1,59 +1,54 @@
 import React from 'react';
-import { Row } from '@tanstack/react-table';
 import { Box, Table, Text } from '@mantine/core';
-import { DocumentOperation, DocumentOperationStatus, DocumentOperationTypeCode } from '../types';
+import { useOrganizationPermissions } from '@/features/organization-context/hooks';
+import { DocumentOperation, DocumentOperationStatus } from '../types';
+import { OPERATION_ACTION } from '../utils/operationLabels';
 import ExpandedOperationItem from './ExpandedOperationItem';
 
-interface ExpandedOperationItemsProps {
-  row: Row<DocumentOperation>;
-  onMutate: () => void;
-}
-
-export const ExpandedOperationItems: React.FC<ExpandedOperationItemsProps> = ({
-  row,
-  onMutate,
+export const ExpandedOperationItems: React.FC<{ operation: DocumentOperation }> = ({
+  operation,
 }) => {
-  const op = row.original;
-  const isDraft = op.status === DocumentOperationStatus.DRAFT;
-  const isApproved = op.status === DocumentOperationStatus.APPROVED;
-  const canRemove = isDraft;
-  const canSkip = isDraft || isApproved;
-  const isReceiptOp = op.operationType?.code === DocumentOperationTypeCode.RECEIPT;
-
-  if (!op.items || op.items.length === 0) {
-    return (
-      <Text size="sm" c="dimmed" py="sm">
-        No documents in this operation.
-      </Text>
-    );
-  }
+  const { mayHandle } = useOrganizationPermissions();
+  const action = OPERATION_ACTION[operation.operationType.code];
+  const mayEdit = Boolean(action && mayHandle(action));
+  const canRemove = mayEdit && operation.status === DocumentOperationStatus.DRAFT;
+  const canSkip = canRemove || (mayEdit && operation.status === DocumentOperationStatus.APPROVED);
 
   return (
-    <Box pl="xl">
-      <Table withRowBorders={false} fz="sm">
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th>Case No.</Table.Th>
-            <Table.Th>Document Type</Table.Th>
-            <Table.Th>Custody Change</Table.Th>
-            <Table.Th>Item Status</Table.Th>
-            {isReceiptOp && <Table.Th>Collection</Table.Th>}
-            <Table.Th>Address</Table.Th>
-            {(canRemove || canSkip) && <Table.Th style={{ width: 60 }} />}
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {op.items.map((item) => (
-            <ExpandedOperationItem
-              item={item}
-              onMutate={onMutate}
-              operationType={op.operationType}
-              operationStatus={op.status}
-              operationId={op.id}
-            />
-          ))}
-        </Table.Tbody>
-      </Table>
+    <Box pl="xl" py="xs">
+      {operation.notes && (
+        <Text size="sm" mb="xs">
+          {operation.notes}
+        </Text>
+      )}
+      {operation.items.length === 0 ? (
+        <Text size="sm" c="dimmed">
+          No documents in this operation.
+        </Text>
+      ) : (
+        <Table withRowBorders={false} fz="sm">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>Case No.</Table.Th>
+              <Table.Th>Document type</Table.Th>
+              <Table.Th>Custody change</Table.Th>
+              <Table.Th>Status</Table.Th>
+              {canSkip && <Table.Th style={{ width: 60 }} />}
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {operation.items.map((item) => (
+              <ExpandedOperationItem
+                key={item.id}
+                item={item}
+                operationId={operation.id}
+                canRemove={canRemove}
+                canSkip={canSkip}
+              />
+            ))}
+          </Table.Tbody>
+        </Table>
+      )}
     </Box>
   );
 };

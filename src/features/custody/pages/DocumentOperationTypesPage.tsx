@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
-import { ColumnDef } from '@tanstack/react-table';
-import { Badge, Group, Stack, Text, TextInput, Select, ActionIcon } from '@mantine/core';
-import { DashboardPageHeader, StateFullDataTable, TablerIcon } from '@/components';
 import { IconSearch, IconX } from '@tabler/icons-react';
+import { ColumnDef } from '@tanstack/react-table';
+import { ActionIcon, Badge, Group, Select, Stack, Text, TextInput } from '@mantine/core';
+import { DashboardPageHeader, StateFullDataTable } from '@/components';
 import { useTableUrlFilters } from '@/hooks/useTableUrlFilters';
 import { useDocumentOperationTypes } from '../hooks/useCustody';
 import { DocumentOperationType } from '../types';
@@ -38,7 +38,7 @@ const DocumentOperationTypesPage: React.FC = () => {
     search,
     includeVoided: status === 'inactive' || status === 'all',
     isHighPrivilege: parseBoolFilter('isHighPrivilege'),
-    requiresCounterpartStation: parseBoolFilter('requiresCounterpartStation'),
+    requiresCounterpartOrganization: parseBoolFilter('requiresCounterpartOrganization'),
     requiresNotes: parseBoolFilter('requiresNotes'),
     isFinalOperation: parseBoolFilter('isFinalOperation'),
     requiresTargetArea: parseBoolFilter('requiresTargetArea'),
@@ -66,18 +66,46 @@ const DocumentOperationTypesPage: React.FC = () => {
         ),
       },
       { header: 'Name', accessorKey: 'name' },
-      { header: 'Description', accessorKey: 'description', cell: ({ getValue }) => (getValue() as string) ?? '—' },
+      {
+        header: 'Description',
+        accessorKey: 'description',
+        cell: ({ getValue }) => (getValue() as string) ?? '—',
+      },
       {
         header: 'Flags',
         id: 'flags',
         cell: ({ row: { original } }) => (
           <Stack gap={2}>
-            {original.requiresNotes && <Badge size="xs" color="gray">Requires Notes</Badge>}
-            {original.requiresCounterpartStation && <Badge size="xs" color="gray">Req. Counterpart</Badge>}
-            {original.isHighPrivilege && <Badge size="xs" color="red">High Privilege</Badge>}
-            {original.isFinalOperation && <Badge size="xs" color="orange">Final</Badge>}
-            {original.requiresTargetArea && <Badge size="xs" color="teal">Req. Target Area</Badge>}
-            {original.requiresItemAddresses && <Badge size="xs" color="teal">Req. Addresses</Badge>}
+            {original.requiresNotes && (
+              <Badge size="xs" color="gray">
+                Requires Notes
+              </Badge>
+            )}
+            {original.requiresCounterpartOrganization && (
+              <Badge size="xs" color="gray">
+                Req. Counterpart
+              </Badge>
+            )}
+            {original.isHighPrivilege && (
+              <Badge size="xs" color="red">
+                High Privilege
+              </Badge>
+            )}
+            {original.isFinalOperation && (
+              <Badge size="xs" color="orange">
+                Final
+              </Badge>
+            )}
+            {original.requiresTargetArea && (
+              <Badge size="xs" color="teal">
+                Req. Target Area
+              </Badge>
+            )}
+            {original.requiresItemAddresses && (
+              <Badge size="xs" color="teal">
+                Req. Addresses
+              </Badge>
+            )}
           </Stack>
         ),
       },
@@ -149,8 +177,8 @@ const DocumentOperationTypesPage: React.FC = () => {
             <Select
               size="xs"
               placeholder="Counterpart"
-              value={getBoolFilter('requiresCounterpartStation')}
-              onChange={(v) => setFilter('requiresCounterpartStation', v)}
+              value={getBoolFilter('requiresCounterpartOrganization')}
+              onChange={(v) => setFilter('requiresCounterpartOrganization', v)}
               data={[
                 { label: 'Counterpart: All', value: '' },
                 { label: 'Required', value: 'true' },

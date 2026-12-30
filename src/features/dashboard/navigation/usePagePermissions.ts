@@ -1,10 +1,12 @@
 import { useCallback } from 'react';
 import { useMyPermissions } from '@/features/admin/hooks/useRoleRecords';
+import { useOrganizationPermissions } from '@/features/organization-context/hooks';
 import { hasAnyPermission, PAGE_PERMISSIONS } from './permissions';
 
-/** Checks dashboard pages against the user's effective (DB-backed) permissions. */
+/** Checks dashboard pages against the person's platform role and their role in the organization. */
 export const usePagePermissions = () => {
-  const { permissions, isLoading, error } = useMyPermissions();
+  const platform = useMyPermissions();
+  const organization = useOrganizationPermissions();
 
   /** `true` for ungated pages even while loading; gated pages wait for the fetch. */
   const canAccess = useCallback(
@@ -13,10 +15,16 @@ export const usePagePermissions = () => {
       if (!rule) {
         return true;
       }
-      return !isLoading && !error && hasAnyPermission(permissions, rule);
+      return 'platform' in rule
+        ? hasAnyPermission(platform.permissions, rule.platform)
+        : hasAnyPermission(organization.permissions, rule.organization);
     },
-    [permissions, isLoading, error]
+    [platform.permissions, organization.permissions]
   );
 
-  return { canAccess, isLoading, error };
+  return {
+    canAccess,
+    isLoading: platform.isLoading || organization.isLoading,
+    error: platform.error ?? organization.error,
+  };
 };

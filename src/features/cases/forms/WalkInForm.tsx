@@ -1,0 +1,202 @@
+import { useRef, useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Controller, SubmitHandler, useForm } from 'react-hook-form';
+import { Alert, Button, Group, Select, Stack, Textarea } from '@mantine/core';
+import { DateInput } from '@mantine/dates';
+import { showNotification } from '@mantine/notifications';
+import { InputSkeleton, TablerIcon } from '@/components';
+import { useDocumentTypes } from '@/features/admin/hooks';
+import { handleApiErrors, uploadFile } from '@/lib/api';
+import { ImageUpload, ImageUploadRef } from '../components';
+import { receiveWalkIn } from '../hooks';
+import { WalkInFormData } from '../types';
+import { WalkInSchema } from '../utils';
+import CaseLocationFields from './CaseLocationFields';
+
+type WalkInFormProps = {
+  closeWorkspace?: () => void;
+};
+
+/** Log a document a finder handed in at the counter; the active organization then holds it. */
+const WalkInForm = ({ closeWorkspace }: WalkInFormProps) => {
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const imageUploadRef = useRef<ImageUploadRef>(null);
+  const form = useForm<WalkInFormData>({
+    defaultValues: { images: [] },
+    resolver: zodResolver(WalkInSchema),
+  });
+  const { documentTypes, isLoading: isLoadingTypes } = useDocumentTypes();
+
+  const handleSubmit: SubmitHandler<WalkInFormData> = async (data) => {
+    try {
+      let imageUrls: string[] = [];
+      const files = imageUploadRef.current?.getFiles() || [];
+
+      if (files.length === 0) {
+        showNotification({
+          title: 'Photo required',
+          message: 'Attach at least one photo of the document',
+          color: 'red',
+          position: 'top-right',
+        });
+        return;
+      }
+
+      if (files.length > 0) {
+        setUploadingImages(true);
+        try {
+          const urls = await Promise.all(files.map((file) => uploadFile(file)));
+          imageUrls = urls.filter((u): u is string => typeof u === 'string');
+
+          if (imageUrls.length === 0) {
+            showNotification({
+              title: 'Error',
+              message: 'Failed to upload images. Please try again.',
+              color: 'red',
+              position: 'top-right',
+            });
+            return;
+          }
+        } catch (error) {
+          const e = handleApiErrors(error);
+          showNotification({
+            title: 'Error uploading images',
+            message: e.detail || 'Failed to upload images',
+            color: 'red',
+            position: 'top-right',
+          });
+          return;
+        } finally {
+          setUploadingImages(false);
+        }
+      }
+
+      const submitData = {
+        ...data,
+        images: imageUrls.length > 0 ? (imageUrls as [string, ...string[]]) : [],
+      };
+
+      const doc = await receiveWalkIn(submitData);
+      showNotification({
+        title: 'Document received',
+        color: 'green',
+        message: `${doc.caseNumber} is now held here`,
+      });
+      closeWorkspace?.();
+    } catch (error) {
+      const e = handleApiErrors<WalkInFormData>(error);
+      if ('detail' in e && e.detail) {
+        showNotification({
+          title: 'Error receiving document',
+          message: e.detail,
+          color: 'red',
+          position: 'top-right',
+        });
+      } else {
+        Object.entries(e).forEach(([key, val]) =>
+          form.setError(key as keyof WalkInFormData, { message: val as string })
+        );
+      }
+    }
+  };
+
+  return (
+    <form
+      onSubmit={form.handleSubmit(handleSubmit)}
+      style={{ flex: 1, flexDirection: 'column', justifyContent: 'space-between', display: 'flex' }}
+    >
+      <Stack p="md" h="100%" justify="space-between" gap="lg">
+        <Stack gap="md">
+          <Alert color="blue" variant="light" icon={<TablerIcon name="infoCircle" size={18} />}>
+            Use this when someone hands a found document in at the counter. It is recorded as
+            received here, by you.
+          </Alert>
+          <Controller
+            control={form.control}
+            name="typeId"
+            render={({ field, fieldState }) =>
+              isLoadingTypes ? (
+                <InputSkeleton />
+              ) : (
+                <Select
+                  {...field}
+                  value={field.value || null}
+                  data={documentTypes.map((d) => ({ value: d.id, label: d.name }))}
+                  label="Document Type"
+                  description="Type of the found document"
+                  error={fieldState.error?.message}
+                  placeholder="Select document type"
+                  leftSection={<TablerIcon name="fileText" size={18} />}
+                  searchable
+                  nothingFoundMessage="Nothing found..."
+                  required
+                />
+              )
+            }
+          />
+          <Controller
+            control={form.control}
+            name="eventDate"
+            render={({ field, fieldState }) => (
+              <DateInput
+                {...field}
+                label="Date Found"
+                error={fieldState.error?.message}
+                placeholder="Select date"
+                leftSection={<TablerIcon name="calendar" size={18} />}
+                required
+              />
+            )}
+          />
+          <CaseLocationFields form={form} placeLabel="Where it was found" showArea={false} />
+          <Controller
+            control={form.control}
+            name="description"
+            render={({ field, fieldState }) => (
+              <Textarea
+                {...field}
+                value={field.value as string}
+                placeholder="Add any notes about the found document..."
+                label="Description"
+                description="Optional additional details"
+                error={fieldState.error?.message}
+                minRows={3}
+                autosize
+              />
+            )}
+          />
+
+          <ImageUpload
+            ref={imageUploadRef}
+            label="Document Images"
+            description="Attach photos of the found document (max 2)"
+            uploading={uploadingImages}
+          />
+        </Stack>
+
+        <Group gap="sm" mt="auto">
+          <Button
+            flex={1}
+            variant="default"
+            onClick={closeWorkspace}
+            leftSection={<TablerIcon name="x" size={18} />}
+          >
+            Cancel
+          </Button>
+          <Button
+            flex={1}
+            type="submit"
+            variant="filled"
+            loading={form.formState.isSubmitting || uploadingImages}
+            disabled={form.formState.isSubmitting || uploadingImages}
+            leftSection={<TablerIcon name="check" size={18} />}
+          >
+            Receive Document
+          </Button>
+        </Group>
+      </Stack>
+    </form>
+  );
+};
+
+export default WalkInForm;

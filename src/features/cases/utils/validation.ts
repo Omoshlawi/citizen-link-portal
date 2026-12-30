@@ -74,13 +74,13 @@ const FoundDocumentCaseBaseSchema = z.object({
   description: z.string().optional(),
   images: z.string().array().max(2),
   submissionMethod: z.enum(['DROPOFF', 'PICKUP']).optional(),
-  pickupStationId: z.string().uuid().optional(),
+  submissionOrganizationId: z.string().optional(),
   collectionAddressId: z.string().uuid().optional(),
   scheduledPickupAt: z.string().datetime({ offset: true }).optional(),
 });
 
-/** A walk-in document logged by staff at their active station. */
-export const StationIntakeSchema = FoundDocumentCaseBaseSchema.pick({
+/** A walk-in document taken in by staff at the counter. */
+export const WalkInSchema = FoundDocumentCaseBaseSchema.pick({
   typeId: true,
   place: true,
   eventDate: true,
@@ -101,11 +101,11 @@ export const UpdateCaseDetailsSchema = FoundDocumentCaseBaseSchema.pick({
 });
 
 export const FoundDocumentCaseSchema = FoundDocumentCaseBaseSchema.superRefine((data, ctx) => {
-  if (data.submissionMethod === 'DROPOFF' && !data.pickupStationId) {
+  if (data.submissionMethod === 'DROPOFF' && !data.submissionOrganizationId) {
     ctx.addIssue({
       code: 'custom',
-      path: ['pickupStationId'],
-      message: 'A partner station is required for drop-off submission',
+      path: ['submissionOrganizationId'],
+      message: 'A place is required for drop-off',
     });
   }
   if (data.submissionMethod === 'PICKUP') {

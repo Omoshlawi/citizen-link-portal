@@ -4,194 +4,156 @@ import { modals } from '@mantine/modals';
 import { showNotification } from '@mantine/notifications';
 import { TablerIcon } from '@/components';
 import { launchWorkspace } from '@/components/Workspace';
-import { handleApiErrors } from '@/lib/api';
+import { useOrganizationPermissions } from '@/features/organization-context/hooks';
+import { authClient, handleApiErrors } from '@/lib/api';
 import AddItemsForm from '../forms/AddItemsForm';
+import OperationReasonForm from '../forms/OperationReasonForm';
 import {
   approveOperation,
-  cancelOperation,
   executeOperation,
-  rejectOperation,
   submitOperation,
+  useDocumentOperationTypes,
 } from '../hooks/useCustody';
 import { DocumentOperation, DocumentOperationStatus } from '../types';
+import { OPERATION_ACTION } from '../utils/operationLabels';
 
-interface OperationActionsMenuProps {
-  operation: DocumentOperation;
-  onMutate: () => void;
-}
+/** What this person can do next with an operation. Nothing is shown when that is nothing. */
+export const OperationActionsMenu: React.FC<{ operation: DocumentOperation }> = ({ operation }) => {
+  const { data: session } = authClient.useSession();
+  const { mayHandle } = useOrganizationPermissions();
+  const { operationTypes } = useDocumentOperationTypes({ limit: 50 });
 
-export const OperationActionsMenu: React.FC<OperationActionsMenuProps> = ({
-  operation,
-  onMutate,
-}) => {
-  const isDraft = operation.status === DocumentOperationStatus.DRAFT;
-  const isSubmitted = operation.status === DocumentOperationStatus.SUBMITTED;
-  const isApproved = operation.status === DocumentOperationStatus.APPROVED;
-  const isTerminal =
-    operation.status === DocumentOperationStatus.COMPLETED ||
-    operation.status === DocumentOperationStatus.CANCELLED;
+  const { status, operationType, operationNumber } = operation;
+  const isDraft = status === DocumentOperationStatus.DRAFT;
+  const isSubmitted = status === DocumentOperationStatus.SUBMITTED;
+  const isApproved = status === DocumentOperationStatus.APPROVED;
 
-  if (isTerminal) {
+  const action = OPERATION_ACTION[operationType.code];
+  const mayRun = Boolean(action && mayHandle(action));
+  const mayApprove = isSubmitted && mayHandle('approve');
+  // The person who started it can't also approve it
+  const isOwn = operation.createdBy.id === session?.user?.id;
+  const needsApproval =
+    operationTypes.find(({ id }) => id === operationType.id)?.isHighPrivilege ?? true;
+
+  if (!(isDraft || isSubmitted || isApproved) || !(mayRun || mayApprove)) {
     return null;
   }
 
-  const handleAction = async (actionFn: () => Promise<any>, successMsg: string) => {
-    try {
-      await actionFn();
-      showNotification({ title: 'Done', message: successMsg, color: 'teal' });
-      onMutate();
-    } catch (err) {
-      const e = handleApiErrors<{}>(err);
-      showNotification({ title: 'Error', message: e.detail ?? 'Action failed.', color: 'red' });
-    }
-  };
+  const confirm = (
+    title: string,
+    explain: string,
+    label: string,
+    run: (id: string) => Promise<unknown>
+  ) =>
+    modals.openConfirmModal({
+      title: `${title}: ${operationNumber}`,
+      children: <Text size="sm">{explain}</Text>,
+      labels: { confirm: label, cancel: 'Go back' },
+      onConfirm: async () => {
+        try {
+          await run(operation.id);
+          showNotification({ title: 'Done', message: operationNumber, color: 'teal' });
+        } catch (error) {
+          showNotification({
+            title: 'That did not work',
+            message: handleApiErrors(error).detail,
+            color: 'red',
+          });
+        }
+      },
+    });
 
   const openAddItems = () => {
-    const existingIds = operation.items?.map((i) => i.foundCaseId) ?? [];
+    const close = launchWorkspace(<AddItemsForm operation={operation} onClose={() => close()} />, {
+      title: `Add documents to ${operationNumber}`,
+    });
+  };
+
+  const openReason = (kind: 'reject' | 'cancel', title: string) => {
     const close = launchWorkspace(
-      <AddItemsForm
-        operation={operation}
-        existingFoundCaseIds={existingIds}
-        onClose={() => close()}
-        onSuccess={onMutate}
-      />,
-      { title: `Add Documents — ${operation.operationNumber}` }
+      <OperationReasonForm operation={operation} kind={kind} onClose={() => close()} />,
+      { title: `${title} ${operationNumber}` }
     );
   };
 
-  const confirmExecute = () =>
-    modals.openConfirmModal({
-      title: 'Execute Operation',
-      children: (
-        <Text size="sm">
-          Execute <strong>{operation.operationNumber}</strong>? This will process all pending
-          items and apply custody transitions.
-        </Text>
-      ),
-      labels: { confirm: 'Execute', cancel: 'Cancel' },
-      onConfirm: () => handleAction(() => executeOperation(operation.id), 'Operation executed successfully.'),
-    });
-
-  const confirmSubmit = () =>
-    modals.openConfirmModal({
-      title: 'Submit for Approval',
-      children: (
-        <Text size="sm">
-          Submit <strong>{operation.operationNumber}</strong> for supervisor approval? The
-          operation will be locked for editing once submitted.
-        </Text>
-      ),
-      labels: { confirm: 'Submit', cancel: 'Cancel' },
-      onConfirm: () => handleAction(() => submitOperation(operation.id), 'Operation submitted for approval.'),
-    });
-
-  const confirmApprove = () =>
-    modals.openConfirmModal({
-      title: 'Approve Operation',
-      children: (
-        <Text size="sm">
-          Approve <strong>{operation.operationNumber}</strong>? It will be ready for execution.
-        </Text>
-      ),
-      labels: { confirm: 'Approve', cancel: 'Cancel' },
-      confirmProps: { color: 'teal' },
-      onConfirm: () => handleAction(() => approveOperation(operation.id), 'Operation approved.'),
-    });
-
-  const confirmReject = () =>
-    modals.openConfirmModal({
-      title: 'Reject Operation',
-      children: (
-        <Text size="sm">
-          Reject <strong>{operation.operationNumber}</strong>? The creator will need to revise
-          and resubmit.
-        </Text>
-      ),
-      labels: { confirm: 'Reject', cancel: 'Cancel' },
-      confirmProps: { color: 'orange' },
-      onConfirm: () => handleAction(() => rejectOperation(operation.id, 'OTHER'), 'Operation rejected.'),
-    });
-
-  const confirmCancel = () =>
-    modals.openConfirmModal({
-      title: 'Cancel Operation',
-      children: (
-        <Text size="sm">
-          Cancel <strong>{operation.operationNumber}</strong>? This cannot be undone.
-        </Text>
-      ),
-      labels: { confirm: 'Cancel Operation', cancel: 'Keep' },
-      confirmProps: { color: 'red' },
-      onConfirm: () => handleAction(() => cancelOperation(operation.id, 'CREATED_IN_ERROR'), 'Operation cancelled.'),
-    });
-
   return (
-    <Menu position="bottom-end" width={180}>
+    <Menu position="bottom-end" width={200}>
       <Menu.Target>
-        <ActionIcon variant="subtle" size="sm">
+        <ActionIcon variant="subtle" size="sm" aria-label="Operation actions">
           <TablerIcon name="dots" size={14} stroke={1.5} />
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
-        {isDraft && (
-          <>
-            <Menu.Item
-              leftSection={<TablerIcon name="filePlus" size={14} />}
-              onClick={openAddItems}
-            >
-              Add Documents
-            </Menu.Item>
-            <Menu.Divider />
-            <Menu.Item
-              leftSection={<TablerIcon name="bolt" size={14} />}
-              onClick={confirmExecute}
-            >
-              Execute
-            </Menu.Item>
-            <Menu.Item
-              leftSection={<TablerIcon name="send" size={14} />}
-              onClick={confirmSubmit}
-            >
-              Submit for Approval
-            </Menu.Item>
-          </>
-        )}
-        {isSubmitted && (
-          <>
-            <Menu.Item
-              leftSection={<TablerIcon name="check" size={14} />}
-              color="teal"
-              onClick={confirmApprove}
-            >
-              Approve
-            </Menu.Item>
-            <Menu.Item
-              leftSection={<TablerIcon name="x" size={14} />}
-              color="orange"
-              onClick={confirmReject}
-            >
-              Reject
-            </Menu.Item>
-          </>
-        )}
-        {isApproved && (
-          <Menu.Item
-            leftSection={<TablerIcon name="bolt" size={14} />}
-            onClick={confirmExecute}
-          >
-            Execute
+        {mayRun && isDraft && (
+          <Menu.Item leftSection={<TablerIcon name="filePlus" size={14} />} onClick={openAddItems}>
+            Add documents
           </Menu.Item>
         )}
-        <>
-          <Menu.Divider />
+        {mayRun && isDraft && needsApproval && (
+          <Menu.Item
+            leftSection={<TablerIcon name="send" size={14} />}
+            onClick={() =>
+              confirm(
+                'Send for approval',
+                'A colleague who can approve must agree before it is carried out.',
+                'Send',
+                submitOperation
+              )
+            }
+          >
+            Send for approval
+          </Menu.Item>
+        )}
+        {mayRun && (isApproved || (isDraft && !needsApproval)) && (
+          <Menu.Item
+            leftSection={<TablerIcon name="bolt" size={14} />}
+            onClick={() =>
+              confirm(
+                'Carry out',
+                `${operationType.name} will be recorded for every document still on it.`,
+                'Carry out',
+                executeOperation
+              )
+            }
+          >
+            Carry out
+          </Menu.Item>
+        )}
+        {mayApprove && !isOwn && (
+          <Menu.Item
+            leftSection={<TablerIcon name="check" size={14} />}
+            color="teal"
+            onClick={() =>
+              confirm('Approve', 'It can then be carried out.', 'Approve', approveOperation)
+            }
+          >
+            Approve
+          </Menu.Item>
+        )}
+        {mayApprove && isOwn && (
+          <Menu.Item leftSection={<TablerIcon name="clock" size={14} />} disabled>
+            Waiting for a colleague to approve
+          </Menu.Item>
+        )}
+        {mayApprove && (
+          <Menu.Item
+            leftSection={<TablerIcon name="arrowBackUp" size={14} />}
+            color="orange"
+            onClick={() => openReason('reject', 'Send back')}
+          >
+            Send back
+          </Menu.Item>
+        )}
+        {mayRun && (
           <Menu.Item
             leftSection={<TablerIcon name="ban" size={14} />}
             color="red"
-            onClick={confirmCancel}
+            onClick={() => openReason('cancel', 'Cancel')}
           >
-            Cancel
+            Cancel operation
           </Menu.Item>
-        </>
+        )}
       </Menu.Dropdown>
     </Menu>
   );

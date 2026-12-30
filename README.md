@@ -41,17 +41,19 @@ yarn storybook:build  # Build Storybook
 
 ## Features
 
-**Cases** — Lost/found document case management. Collection flow: Issue Code → Enter Handover Code → confirm. Outbound handover support. Resend/Revoke verification code actions.
+**Cases** — Lost/found document case management, for platform staff.
 
 **Claims** — Claim verification and review workflow.
 
 **Matches** — Match list and detail views.
 
-**Custody** (`src/features/custody/`) — Physical document custody operations. Operation types: RECEIPT, TRANSFER_OUT, TRANSFER_IN, REQUISITION, HANDOVER, DISPOSAL, RETURN.
+**Custody** (`src/features/custody/`) — Documents the active organization holds, and the operations that move them.
 
-**Exchange** — Exchange scheduling, code lifecycle, and courier delivery actions (Print Label, Mark Failed).
+**Organizations** (`src/features/organizations/`) — Create, edit, close and reopen organizations.
 
-**Station Context** (`src/features/station-context/`) — Post-login station selection at `/select-station`. Staff must have an active station before accessing the dashboard.
+**Handovers** (`src/features/exchange/`) — Counter work: find a document by number, send and enter handover codes, delivery labels, walk-ins, and who is due.
+
+**Organization Context** (`src/features/organization-context/`) — Staff who belong to several organizations choose one at `/select-organization` after signing in. Platform staff who belong to none go straight to the dashboard.
 
 **Admin** (`src/features/admin/`) — Document types, IAM (roles/permissions), system settings, transition reasons.
 
@@ -68,12 +70,12 @@ yarn storybook:build  # Build Storybook
 ```
 src/
 ├── features/
-│   ├── cases/           # Case management + collection forms
+│   ├── cases/           # Case management
 │   ├── claims/          # Claim verification
 │   ├── matches/         # Match review
 │   ├── custody/         # Physical custody operations
 │   ├── exchange/        # Exchange workflows + delivery actions
-│   ├── station-context/ # Station selection + guard
+│   ├── organization-context/ # Organization selection + guard
 │   ├── admin/           # Document types, IAM, settings, transition reasons
 │   ├── users/           # User management
 │   ├── addresses/       # Address management

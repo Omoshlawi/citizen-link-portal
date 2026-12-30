@@ -1,17 +1,9 @@
 import { z } from 'zod';
-import { Address } from '@/features/addresses/types';
-import { FoundDocumentCase } from '@/features/cases/types';
-import { GrantStaffOperationSchema, StationSchema } from '../utils/validation';
+import { makeNewOperationSchema } from '../utils/validation';
 
-export type GrantStaffOperationFormData = z.infer<typeof GrantStaffOperationSchema>;
-export type StationFormInput = z.input<typeof StationSchema>;
-export type StationFormData = z.output<typeof StationSchema>;
+export type NewOperationFormData = z.infer<ReturnType<typeof makeNewOperationSchema>>;
 
 // ── Enums ─────────────────────────────────────────────────────────────────────
-export enum SubmissionMethod {
-  STATION_DROPOFF = 'STATION_DROPOFF',
-  AGENT_PICKUP = 'AGENT_PICKUP',
-}
 
 export enum CustodyStatus {
   WITH_FINDER = 'WITH_FINDER',
@@ -55,7 +47,7 @@ export interface DocumentOperationType {
   prefix: string;
   name: string;
   description?: string | null;
-  requiresCounterpartStation: boolean;
+  requiresCounterpartOrganization: boolean;
   requiresNotes: boolean;
   isHighPrivilege: boolean;
   isFinalOperation: boolean;
@@ -67,146 +59,75 @@ export interface DocumentOperationType {
   updatedAt: string;
 }
 
-export interface StationOperationType {
-  id: string;
-  stationId: string;
-  operationTypeId: string;
-  operationType?: DocumentOperationType;
-  isEnabled: boolean;
-  voided: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface StaffOperationScope {
-  id: string;
-  userId: string;
-  stationId: string;
-  operationTypeId: string;
-  grantedById: string;
-  user?: { id: string; name: string };
-  station?: { id: string; name: string; code: string };
-  operationType?: DocumentOperationType;
-  grantedBy?: { id: string; name: string };
-  voided: boolean;
-  voidedAt?: string | null;
-  voidedById?: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface Station {
+interface Named {
   id: string;
   name: string;
-  code: string;
-  address1: string;
-  address2?: string | null;
-  landmark?: string | null;
-  level1: string;
-  level2?: string | null;
-  level3?: string | null;
-  level4?: string | null;
-  level5?: string | null;
-  postalCode?: string | null;
-  country: string;
-  addressLocaleCode: string;
-  coordinates?: { lat?: number | null; lng?: number | null } | null;
-  phoneNumber?: string | null;
-  email?: string | null;
-  formatted?: string | null;
-  voided: boolean;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface DocumentOperationItem {
   id: string;
-  operationId: string;
-  foundCaseId: string;
-  foundCase?: FoundDocumentCase | null;
   status: DocumentOperationItemStatus;
-  custodyStatusBefore?: CustodyStatus | null;
-  custodyStatusAfter?: CustodyStatus | null;
-  userAddressId?: string | null;
-  userAddress?: Address | null;
-  notes?: string | null;
+  custodyStatusBefore: CustodyStatus | null;
+  custodyStatusAfter: CustodyStatus | null;
+  notes: string | null;
   createdAt: string;
+  foundCase: {
+    id: string;
+    custodyStatus: CustodyStatus;
+    case: { id: string; caseNumber: string; document: { type: Named } | null };
+  };
 }
 
-/** Set on operations the system recorded itself: a confirmed handover code, or a walk-in intake. */
-export interface DocumentOperationMetadata {
-  source?: 'EXCHANGE' | 'INTAKE';
-  exchangeId?: string;
-  exchangeNumber?: string;
-  direction?: string;
-  method?: string;
-}
-
-export interface DocumentOperation {
+interface OperationSummary {
   id: string;
   operationNumber: string;
-  operationTypeId: string;
-  operationType?: DocumentOperationType;
   status: DocumentOperationStatus;
-  stationId?: string | null;
-  station?: { id: string; name: string; code: string } | null;
-  counterpartStationId?: string | null;
-  counterpartStation?: { id: string; name: string; code: string } | null;
-  createdById: string;
-  createdBy?: { id: string; name: string } | null;
-  responsiblePersonId?: string | null;
-  responsiblePerson?: { id: string; name: string } | null;
-  notes?: string | null;
-  targetArea?: string | null;
-  metadata?: DocumentOperationMetadata | null;
-  completedAt?: string | null;
-  items: DocumentOperationItem[];
+  operationType: Named & { code: DocumentOperationTypeCode };
+  /** Who performs it. */
+  organization: Named | null;
+  /** The other organization involved. */
+  counterpartOrganization: Named | null;
   createdAt: string;
-  updatedAt: string;
+  completedAt: string | null;
 }
 
-// ── Form payloads ────────────────────────────────────────────────────────────��
+export interface DocumentOperation extends OperationSummary {
+  notes: string | null;
+  targetArea: string | null;
+  createdBy: Named;
+  responsiblePerson: Named | null;
+  updatedAt: string;
+  items: DocumentOperationItem[];
+}
+
+/** One step in a document's history: its own item only, and no staff names. */
+export interface CustodyHistoryEntry extends OperationSummary {
+  items: Pick<
+    DocumentOperationItem,
+    'id' | 'status' | 'custodyStatusBefore' | 'custodyStatusAfter'
+  >[];
+}
+
+/** A document an operation can be started on, or one held here. */
+export interface CustodyDocument {
+  foundCaseId: string;
+  caseNumber: string;
+  documentType: string | null;
+  /** Who holds it, or who sent it when it is on the way. */
+  organization: Named | null;
+}
+
+// ── Payloads ──────────────────────────────────────────────────────────────────
 
 export interface CreateOperationPayload {
   operationTypeId: string;
   foundCaseIds: string[];
-  stationId?: string;
-  counterpartStationId?: string;
-  responsiblePersonId?: string | null;
+  counterpartOrganizationId?: string;
+  responsiblePersonId?: string;
   notes?: string;
-  targetArea?: string;
 }
 
-export interface UpdateOperationPayload {
-  stationId?: string | null;
-  counterpartStationId?: string | null;
-  responsiblePersonId?: string | null;
-  notes?: string | null;
-  targetArea?: string | null;
+export interface OperationReason {
+  reasonCode: string;
+  comment?: string;
 }
-
-// ── Staff grants (server-grouped, GET /operation-scope/staff) ──────────────────
-
-type StaffGrantUser = { id: string; name: string; email?: string | null; username?: string | null };
-
-/** One row per staff member; counts are computed by the server. */
-export type StaffGrantSummary = {
-  userId: string;
-  user: StaffGrantUser;
-  stationCount: number;
-  operationCount: number;
-  latestGrantedAt: string | null;
-};
-
-export type StationGroup = {
-  stationId: string;
-  station?: StaffOperationScope['station'];
-  operations: StaffOperationScope[];
-};
-
-/** A staff member's active grants grouped by station (GET /operation-scope/staff/:userId). */
-export type StaffGrantDetail = {
-  userId: string;
-  user: StaffGrantUser;
-  stations: StationGroup[];
-};

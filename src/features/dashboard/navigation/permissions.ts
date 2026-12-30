@@ -3,6 +3,9 @@ import { EffectivePermissions } from '@/features/admin/types';
 /** Granted when the user holds ANY listed action on ANY listed resource. */
 export type PermissionRule = Record<string, string[]>;
 
+/** Where a page's permission comes from: the platform role, or the role in the active organization. */
+export type PageRule = { platform: PermissionRule } | { organization: PermissionRule };
+
 const ANY_WRITE = ['create', 'update', 'delete', 'restore'];
 
 /**
@@ -13,44 +16,39 @@ const ANY_WRITE = ['create', 'update', 'delete', 'restore'];
  *
  * UI only — the API's own permission guards remain the enforcement.
  */
-export const PAGE_PERMISSIONS: Record<string, PermissionRule> = {
+export const PAGE_PERMISSIONS: Record<string, PageRule> = {
   // Case management
-  cases: { documentCase: ['list-any', 'list-station'] },
-  claims: { claim: ['list-any', 'list-station'] },
-  matches: { match: ['list-any', 'list-station'] },
-  'status-transitions': { statusTransition: ['view'] },
-  'chat-reports': { chatReport: ['read'] },
+  cases: { platform: { documentCase: ['list-any'] } },
+  claims: { platform: { claim: ['list-any'] } },
+  matches: { platform: { match: ['list-any'] } },
+  'status-transitions': { platform: { statusTransition: ['view'] } },
+  'chat-reports': { platform: { chatReport: ['read'] } },
 
-  // Document custody
-  custody: { documentOperation: ['manage'] },
-  stations: { station: ANY_WRITE },
-  'operation-scope': { staffOperationScope: ['view', 'manage'] },
-  'document-operation-types': { documentOperationType: ['manage'] },
+  // Work inside the active organization
+  handovers: { organization: { custody: ['view'] } },
+  custody: { organization: { custody: ['view'] } },
 
   // Configuration
-  'document-types': { documentType: ANY_WRITE },
-  'status-transition-reasons': { transitionReason: ANY_WRITE },
-  templates: { templates: ANY_WRITE },
-  iam: { iam: ['manage'] },
+  organizations: { platform: { organization: ['create', 'close'] } },
+  'document-operation-types': { platform: { documentOperationType: ['manage'] } },
+  'document-types': { platform: { documentType: ANY_WRITE } },
+  'status-transition-reasons': { platform: { transitionReason: ANY_WRITE } },
+  templates: { platform: { templates: ANY_WRITE } },
+  iam: { platform: { iam: ['manage'] } },
   // User detail is reached from the IAM users tab.
-  users: { iam: ['manage'] },
-  'system-settings': { setting: ['view-any', 'manage-system'] },
+  users: { platform: { iam: ['manage'] } },
+  'system-settings': { platform: { setting: ['view-any', 'manage-system'] } },
   'address-management': {
-    addressHierarchy: ANY_WRITE,
-    addressLocale: ANY_WRITE,
-    address: ['view-any'],
+    platform: {
+      addressHierarchy: ANY_WRITE,
+      addressLocale: ANY_WRITE,
+      address: ['view-any'],
+    },
   },
 };
 
-/**
- * Staff who work at a station: they check in to one before using the dashboard. Everyone else
- * (casework, back office, admin) works across stations, and the API requires an active station
- * only on these actions.
- */
-export const STATION_WORK: PermissionRule = {
-  documentOperation: ['manage'],
-  documentCase: ['collect', 'lookup'],
-};
+/** The people who run the platform. Staff of an organization have access through belonging to it. */
+export const PLATFORM_STAFF: PermissionRule = { staffAccess: ['portal'] };
 
 export const hasAnyPermission = (effective: EffectivePermissions, rule?: PermissionRule) =>
   !rule ||

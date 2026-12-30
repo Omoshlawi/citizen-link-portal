@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import { Link } from 'react-router-dom';
 import {
+  Alert,
   Anchor,
   Box,
   Divider,
@@ -17,6 +18,11 @@ import { useDocumentCases } from '@/features/cases/hooks';
 import { FoundDocumentCaseStatus, LostDocumentCaseStatus } from '@/features/cases/types';
 import { useClaims } from '@/features/claims/hooks';
 import { ClaimStatus } from '@/features/claims/types';
+import { useDocumentOperations, useHeldDocuments } from '@/features/custody/hooks/useCustody';
+import { DocumentOperationStatus } from '@/features/custody/types';
+import { ExchangeDirection, useAppointments } from '@/features/exchange';
+import { useActiveOrganization } from '@/features/organization-context/hooks';
+import { usePagePermissions } from '../navigation';
 
 // ─── KPI card ────────────────────────────────────────────────────────────────
 
@@ -84,7 +90,8 @@ function KpiCard({ label, description, icon, color, count, isLoading, linkTo }: 
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export function DashboardPage() {
+/** Work across the whole platform, for the people who run it. */
+const PlatformOverview = () => {
   const foundSubmitted = useDocumentCases({
     caseType: 'FOUND',
     status: FoundDocumentCaseStatus.SUBMITTED,
@@ -102,6 +109,112 @@ export function DashboardPage() {
   });
   const claimsPending = useClaims({ status: ClaimStatus.PENDING, limit: 1 });
   const claimsUnderReview = useClaims({ status: ClaimStatus.UNDER_REVIEW, limit: 1 });
+
+  return (
+    <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} spacing="md">
+      <KpiCard
+        label="Awaiting Verification"
+        description="Found cases submitted, pending staff review"
+        icon="fileCheck"
+        color="civicBlue"
+        count={foundSubmitted.totalCount}
+        isLoading={foundSubmitted.isLoading}
+        linkTo="/dashboard/cases/found?status=SUBMITTED"
+      />
+      <KpiCard
+        label="Pending Collection"
+        description="Found cases in draft awaiting collection"
+        icon="packageImport"
+        color="teal"
+        count={foundDraft.totalCount}
+        isLoading={foundDraft.isLoading}
+        linkTo="/dashboard/cases/found?status=DRAFT"
+      />
+      <KpiCard
+        label="Active Lost Cases"
+        description="Open lost document reports"
+        icon="fileSearch"
+        color="civicNavy"
+        count={lostActive.totalCount}
+        isLoading={lostActive.isLoading}
+        linkTo="/dashboard/cases/lost?status=SUBMITTED"
+      />
+      <KpiCard
+        label="Claims Pending"
+        description="Claims awaiting staff review"
+        icon="filterQuestion"
+        color="civicGold"
+        count={claimsPending.totalCount}
+        isLoading={claimsPending.isLoading}
+        linkTo="/dashboard/claims?status=PENDING"
+      />
+      <KpiCard
+        label="Claims Under Review"
+        description="Claims awaiting staff review"
+        icon="filterQuestion"
+        color="civicGold"
+        count={claimsUnderReview.totalCount}
+        isLoading={claimsUnderReview.isLoading}
+        linkTo="/dashboard/claims?status=UNDER_REVIEW"
+      />
+    </SimpleGrid>
+  );
+};
+
+/** What is happening in the organization being worked in. */
+const OrganizationOverview = () => {
+  const held = useHeldDocuments({ limit: 1 });
+  const comingIn = useAppointments({ direction: ExchangeDirection.INBOUND, limit: 1 });
+  const goingOut = useAppointments({ direction: ExchangeDirection.OUTBOUND, limit: 1 });
+  const toApprove = useDocumentOperations({ status: DocumentOperationStatus.SUBMITTED, limit: 1 });
+
+  return (
+    <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} spacing="md">
+      <KpiCard
+        label="Documents Here"
+        description="Held by your organization"
+        icon="files"
+        color="civicNavy"
+        count={held.totalCount}
+        isLoading={held.isLoading}
+        linkTo="/dashboard/custody"
+      />
+      <KpiCard
+        label="Coming In"
+        description="Finders bringing a document"
+        icon="packageImport"
+        color="civicBlue"
+        count={comingIn.totalCount}
+        isLoading={comingIn.isLoading}
+        linkTo="/dashboard/handovers?direction=INBOUND"
+      />
+      <KpiCard
+        label="Going Out"
+        description="Owners collecting or awaiting delivery"
+        icon="packageExport"
+        color="teal"
+        count={goingOut.totalCount}
+        isLoading={goingOut.isLoading}
+        linkTo="/dashboard/handovers?direction=OUTBOUND"
+      />
+      <KpiCard
+        label="Awaiting Approval"
+        description="Operations a colleague must approve"
+        icon="clock"
+        color="civicGold"
+        count={toApprove.totalCount}
+        isLoading={toApprove.isLoading}
+        linkTo="/dashboard/custody/operations?status=SUBMITTED"
+      />
+    </SimpleGrid>
+  );
+};
+
+export function DashboardPage() {
+  const { canAccess, isLoading } = usePagePermissions();
+  const { organization } = useActiveOrganization();
+  const worksHere = canAccess('custody');
+  const worksOnPlatform = canAccess('cases') || canAccess('claims');
 
   return (
     <Stack gap="xl">
@@ -123,54 +236,24 @@ export function DashboardPage() {
         <Divider />
       </Box>
 
-      {/* KPI grid */}
-      <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} spacing="md">
-        <KpiCard
-          label="Awaiting Verification"
-          description="Found cases submitted, pending staff review"
-          icon="fileCheck"
-          color="civicBlue"
-          count={foundSubmitted.totalCount}
-          isLoading={foundSubmitted.isLoading}
-          linkTo="/dashboard/cases/found?status=SUBMITTED"
-        />
-        <KpiCard
-          label="Pending Collection"
-          description="Found cases in draft awaiting collection"
-          icon="packageImport"
-          color="teal"
-          count={foundDraft.totalCount}
-          isLoading={foundDraft.isLoading}
-          linkTo="/dashboard/cases/found?status=DRAFT"
-        />
-        <KpiCard
-          label="Active Lost Cases"
-          description="Open lost document reports"
-          icon="fileSearch"
-          color="civicNavy"
-          count={lostActive.totalCount}
-          isLoading={lostActive.isLoading}
-          linkTo="/dashboard/cases/lost?status=SUBMITTED"
-        />
-        <KpiCard
-          label="Claims Pending"
-          description="Claims awaiting staff review"
-          icon="filterQuestion"
-          color="civicGold"
-          count={claimsPending.totalCount}
-          isLoading={claimsPending.isLoading}
-          linkTo="/dashboard/claims?status=PENDING"
-        />
-        <KpiCard
-          label="Claims Under Review"
-          description="Claims awaiting staff review"
-          icon="filterQuestion"
-          color="civicGold"
-          count={claimsUnderReview.totalCount}
-          isLoading={claimsUnderReview.isLoading}
-          linkTo="/dashboard/claims?status=UNDER_REVIEW"
-        />
-      </SimpleGrid>
+      {worksHere && (
+        <Stack gap="sm">
+          <Title order={6}>{organization?.name}</Title>
+          <OrganizationOverview />
+        </Stack>
+      )}
+      {worksOnPlatform && (
+        <Stack gap="sm">
+          {worksHere && <Title order={6}>All of the platform</Title>}
+          <PlatformOverview />
+        </Stack>
+      )}
+      {!isLoading && !worksHere && !worksOnPlatform && organization && (
+        <Alert color="yellow" icon={<TablerIcon name="infoCircle" size={16} />}>
+          Your role at {organization.name} doesn't include working with documents yet. Ask its
+          administrator to change it.
+        </Alert>
+      )}
     </Stack>
   );
 }

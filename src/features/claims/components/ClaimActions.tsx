@@ -3,14 +3,6 @@ import { Button, Group, Menu, Text } from '@mantine/core';
 import { openConfirmModal } from '@mantine/modals';
 import { launchWorkspace, SystemAuthorized, TablerIcon } from '@/components';
 import {
-  IssueOutboundCollectionCode,
-  RevokeOutboundCollectionCode,
-  VerifyOutboundCollectionCode,
-} from '@/features/cases/components/form-actions';
-import { useCanPerformAtStation } from '@/features/custody/hooks/useCustody';
-import { useActiveOutboundExchange } from '@/features/exchange';
-import { useActiveStation } from '@/hooks/useActiveStation';
-import {
   RejectClaimForm,
   RejectReviewForm,
   ReviewClaimForm,
@@ -26,18 +18,7 @@ type ClaimActionsProps = {
 };
 
 const ClaimActions: FC<ClaimActionsProps> = ({ claim }) => {
-  const { exchange, hasActiveExchange, hasActiveVerification } = useActiveOutboundExchange(
-    claim.id
-  );
   const { invoice } = useInvoice(claim.id);
-  const { stationId } = useActiveStation();
-  // Release only from the station holding the document — the API enforces this too.
-  const heldHere = !!stationId && exchange.holdingStationId === stationId;
-  const notHeldHint = 'Held at another station — transfer or request it first.';
-  // Code actions record a HANDOVER at the active station, so they need that grant too.
-  const { allowed: canHandover } = useCanPerformAtStation('HANDOVER');
-  const noHandoverHint = canHandover ? undefined : "You aren't granted Handover at this station";
-  const releaseBlockedHint = heldHere ? noHandoverHint : notHeldHint;
 
   const handleReject = () => {
     const dismiss = launchWorkspace(<RejectClaimForm claim={claim} onClose={() => dismiss()} />, {
@@ -92,25 +73,6 @@ const ClaimActions: FC<ClaimActionsProps> = ({ claim }) => {
 
   return (
     <Group gap="xs" wrap="nowrap">
-      {hasActiveVerification && exchange.exchangeNumber && (
-        <VerifyOutboundCollectionCode
-          claim={claim}
-          exchangeNumber={exchange.exchangeNumber}
-          renderTrigger={({ onClick }) => (
-            <Button
-              leftSection={<TablerIcon name="keyframe" size={14} />}
-              color="teal"
-              variant="filled"
-              size="sm"
-              onClick={onClick}
-              disabled={!!releaseBlockedHint}
-              title={releaseBlockedHint}
-            >
-              Enter Code
-            </Button>
-          )}
-        />
-      )}
       <Menu shadow="md" width={200}>
         <Menu.Target>
           <Button
@@ -223,64 +185,6 @@ const ClaimActions: FC<ClaimActionsProps> = ({ claim }) => {
               >
                 Download Invoice
               </Menu.Item>
-            </>
-          )}
-          {hasActiveExchange && exchange.exchangeNumber && (
-            <>
-              <Menu.Divider />
-              <Menu.Label>Collection</Menu.Label>
-              {releaseBlockedHint && (
-                <Text size="xs" c="dimmed" px="sm" pb={4}>
-                  {releaseBlockedHint}
-                </Text>
-              )}
-              {hasActiveVerification ? (
-                <>
-                  <IssueOutboundCollectionCode
-                    claim={claim}
-                    exchangeNumber={exchange.exchangeNumber}
-                    renderTrigger={({ onClick }) => (
-                      <Menu.Item
-                        leftSection={<TablerIcon name="send" size={14} />}
-                        onClick={onClick}
-                        color="teal"
-                        disabled={!!releaseBlockedHint}
-                      >
-                        Resend Code
-                      </Menu.Item>
-                    )}
-                  />
-                  <RevokeOutboundCollectionCode
-                    claim={claim}
-                    exchangeNumber={exchange.exchangeNumber}
-                    renderTrigger={({ onClick }) => (
-                      <Menu.Item
-                        leftSection={<TablerIcon name="keyOff" size={14} />}
-                        onClick={onClick}
-                        color="orange"
-                        disabled={!canHandover}
-                      >
-                        Revoke Code
-                      </Menu.Item>
-                    )}
-                  />
-                </>
-              ) : (
-                <IssueOutboundCollectionCode
-                  claim={claim}
-                  exchangeNumber={exchange.exchangeNumber}
-                  renderTrigger={({ onClick }) => (
-                    <Menu.Item
-                      leftSection={<TablerIcon name="packageExport" size={14} />}
-                      onClick={onClick}
-                      color="teal"
-                      disabled={!!releaseBlockedHint}
-                    >
-                      Issue Code
-                    </Menu.Item>
-                  )}
-                />
-              )}
             </>
           )}
         </Menu.Dropdown>

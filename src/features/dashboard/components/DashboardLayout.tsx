@@ -5,7 +5,7 @@ import { useDisclosure, useMediaQuery } from '@mantine/hooks';
 import { showNotification } from '@mantine/notifications';
 import { ColorSchemeToggle, Logo } from '@/components';
 import { useWorkspace } from '@/components/Workspace';
-import { StationIndicator } from '@/features/station-context/components';
+import { OrganizationIndicator } from '@/features/organization-context/components';
 import { authClient } from '@/lib/api';
 import SideNav from './SideNav';
 import UserActionsMenu from './UserActionsMenu';
@@ -63,7 +63,7 @@ const DashboardLayout: FC = () => {
                 visibleFrom="sm"
                 style={{ height: 20, alignSelf: 'center' }}
               />
-              <StationIndicator />
+              <OrganizationIndicator />
             </Group>
             <Group gap="xs">
               <Text

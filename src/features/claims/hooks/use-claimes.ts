@@ -4,7 +4,7 @@ import { apiFetch, APIFetchResponse, constructUrl, mutate, PaginatedData } from 
 import { Claim, RejectClaimFormData, VerifyClaimFormData } from '../types';
 
 export const useClaims = (paras: Record<string, any> = {}) => {
-  const { params: scope, ready } = useListScope('claims', { atActiveStation: true });
+  const { params: scope, ready } = useListScope('claims');
   const url = constructUrl('/claim', {
     ...scope,
     v: 'custom:include(match,foundDocumentCase,user)',

@@ -1,201 +1,108 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Resolver, SubmitHandler, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { showNotification } from '@mantine/notifications';
-import { useCustodyCandidates } from '@/features/cases/hooks';
-import { CaseType, FoundDocumentCaseStatus } from '@/features/cases/types';
-import { useActiveStation } from '@/hooks/useActiveStation';
 import { authClient, handleApiErrors } from '@/lib/api';
-import { createOperation, useStaffAllowedOperations } from '../hooks/useCustody';
-import { useStations } from '../hooks/useStations';
-import {
-  CustodyStatus,
-  DocumentOperationType,
-  DocumentOperationTypeCode,
-  SubmissionMethod,
-} from '../types';
-import { makeNewOperationSchema, NewOperationFormData } from '../utils/validation';
+import { createOperation, executeOperation, submitOperation } from '../hooks/useCustody';
+import { CustodyDocument, DocumentOperationType, NewOperationFormData } from '../types';
+import { makeNewOperationSchema } from '../utils/validation';
+import { documentLabel, useDocumentPicker } from './useDocumentPicker';
 
 interface UseNewOperationFormOptions {
-  preselectedType?: DocumentOperationType;
-  defaultStationId?: string | null;
+  operationType: DocumentOperationType;
+  documents?: CustodyDocument[];
   onClose: () => void;
-  onSuccess?: () => void;
 }
 
 export const useNewOperationForm = ({
-  preselectedType,
-  defaultStationId,
+  operationType,
+  documents = [],
   onClose,
-  onSuccess,
 }: UseNewOperationFormOptions) => {
-  const { stationId: activeStationId } = useActiveStation();
-  const { data: sessionData } = authClient.useSession();
-  const sessionUserId: string | null = sessionData?.user?.id ?? null;
-  const sessionUserEmail: string | null = sessionData?.user?.email ?? null;
-
-  // ── Case label tracking (pills display after search clears) ─────────────────
-  const [caseLabels, setCaseLabels] = useState<Record<string, string>>({});
-  const [caseSearch, setCaseSearch] = useState('');
-
-  // ── Dynamic Zod resolver via ref so the schema reflects the current op type ─
-  const selectedOpTypeRef = useRef<DocumentOperationType | undefined>(preselectedType);
-
-  const resolver: Resolver<NewOperationFormData> = useCallback(
-    async (data, context, options) => {
-      const schema = makeNewOperationSchema(selectedOpTypeRef.current);
-      return zodResolver(schema)(data, context, options);
-    },
-    [] // stable — reads opType at call-time via ref
+  const { data: session } = authClient.useSession();
+  const [labels, setLabels] = useState<Record<string, string>>(() =>
+    Object.fromEntries(documents.map((d) => [d.foundCaseId, documentLabel(d)]))
   );
 
-  // ── RHF form ──────────────────────────────────────────────────────────────
   const form = useForm<NewOperationFormData>({
-    values: {
-      operationTypeId: preselectedType?.id ?? '',
-      foundCaseIds: [],
-      stationId: defaultStationId ?? activeStationId ?? null,
-      counterpartStationId: null,
-      responsiblePersonId: sessionUserId ?? undefined,
+    defaultValues: {
+      foundCaseIds: documents.map((d) => d.foundCaseId),
+      counterpartOrganizationId: null,
+      responsiblePersonId: session?.user?.id ?? null,
       notes: '',
-      targetArea: '',
-      receiptSubmissionMethod: null,
     },
-    resolver,
+    resolver: zodResolver(makeNewOperationSchema(operationType)),
     mode: 'onTouched',
   });
 
-  // ── Static data fetching (no dependencies) ────────────────────────────────
-  const { operations, isLoading: opTypesLoading } = useStaffAllowedOperations(
-    activeStationId ?? defaultStationId ?? ''
-  );
-  const { stations } = useStations();
-
-  // ── Derived state ──────────────────────────────────────────────────────────
-  const watchedTypeId = form.watch('operationTypeId');
-  const watchedFoundCaseIds = form.watch('foundCaseIds');
-  const watchedCounterpartStationId = form.watch('counterpartStationId');
-  const watchedReceiptMethod = form.watch('receiptSubmissionMethod');
-  const watchedTargetArea = form.watch('targetArea');
-
-  const selectedOpType = useMemo<DocumentOperationType | undefined>(
-    () => preselectedType ?? operations.find((s) => s.id === watchedTypeId),
-    [preselectedType, operations, watchedTypeId]
-  );
-
-  // Keep ref in sync so the resolver always uses the latest op type
-  selectedOpTypeRef.current = selectedOpType;
-
-  //  Case fetching — filtered based on operation type
-  const { cases, isLoading: casesLoading } = useCustodyCandidates({
-    caseType: CaseType.FOUND,
-    limit: 8,
-    ...(caseSearch && { search: caseSearch }),
-    // REQUISITION: only show docs at the selected source station
-    ...(selectedOpType?.code === DocumentOperationTypeCode.REQUISITION &&
-      watchedCounterpartStationId && { currentStationId: watchedCounterpartStationId }),
-    // RECEIPT DROPOFF: filter DRAFT/WITH_FINDER cases at the active station
-    ...(selectedOpType?.code === DocumentOperationTypeCode.RECEIPT &&
-      watchedReceiptMethod === SubmissionMethod.STATION_DROPOFF && {
-        submissionMethod: SubmissionMethod.STATION_DROPOFF,
-        status: FoundDocumentCaseStatus.DRAFT,
-        custodyStatus: CustodyStatus.WITH_FINDER,
-        ...(activeStationId && { pickupStationId: activeStationId }),
-      }),
-    // RECEIPT PICKUP: filter DRAFT/WITH_FINDER cases in the target area
-    ...(selectedOpType?.code === DocumentOperationTypeCode.RECEIPT &&
-      watchedReceiptMethod === SubmissionMethod.AGENT_PICKUP && {
-        submissionMethod: SubmissionMethod.AGENT_PICKUP,
-        custodyStatus: CustodyStatus.WITH_FINDER,
-        status: FoundDocumentCaseStatus.DRAFT,
-        ...(watchedTargetArea && { collectionArea: watchedTargetArea }),
-      }),
+  const foundCaseIds = form.watch('foundCaseIds');
+  const picker = useDocumentPicker({
+    operation: operationType.code,
+    counterpartOrganizationId: form.watch('counterpartOrganizationId'),
+    chosenIds: foundCaseIds,
   });
 
-  const operationTypeOptions = useMemo(
-    () => operations.map((t) => ({ value: t.id, label: t.name })),
-    [operations]
-  );
-
-  const stationOptions = useMemo(
-    () => stations.map((s) => ({ value: s.id, label: `${s.name} (${s.code})` })),
-    [stations]
-  );
-
-  const availableCases = useMemo(
-    () => cases.filter((c) => !watchedFoundCaseIds.includes(c.foundDocumentCase?.id ?? '')),
-    [cases, watchedFoundCaseIds]
-  );
-
-  // Case selection helpers
-  const addCase = (foundCaseId: string, label: string) => {
-    form.setValue('foundCaseIds', [...watchedFoundCaseIds, foundCaseId], { shouldValidate: true });
-    setCaseLabels((prev) => ({ ...prev, [foundCaseId]: label }));
-    setCaseSearch('');
+  const addDocument = (foundCaseId: string, label: string) => {
+    form.setValue('foundCaseIds', [...foundCaseIds, foundCaseId], { shouldValidate: true });
+    setLabels((prev) => ({ ...prev, [foundCaseId]: label }));
+    picker.setSearch('');
   };
 
-  const removeCase = (foundCaseId: string) => {
-    const remaining = watchedFoundCaseIds.filter((id) => id !== foundCaseId);
-    form.setValue('foundCaseIds', remaining, { shouldValidate: true });
-    setCaseLabels((prev) => {
-      const next = { ...prev };
-      delete next[foundCaseId];
-      return next;
-    });
-  };
+  const removeDocument = (foundCaseId: string) =>
+    form.setValue(
+      'foundCaseIds',
+      foundCaseIds.filter((id) => id !== foundCaseId),
+      { shouldValidate: true }
+    );
 
-  // ── Submit ────────────────────────────────────────────────────────────────
-  const onSubmit: SubmitHandler<NewOperationFormData> = async (data) => {
-    try {
-      await createOperation({
-        operationTypeId: data.operationTypeId,
-        foundCaseIds: data.foundCaseIds,
-        ...(data.stationId && { stationId: data.stationId }),
-        ...(data.counterpartStationId && { counterpartStationId: data.counterpartStationId }),
-        responsiblePersonId: data.responsiblePersonId ?? null,
-        notes: data.notes || undefined,
-        ...(data.targetArea?.trim() && { targetArea: data.targetArea.trim() }),
-      });
-      showNotification({
-        title: 'Operation created',
-        message: `Draft operation created with ${data.foundCaseIds.length} document(s).`,
-        color: 'teal',
-      });
-      onSuccess?.();
-      onClose();
-    } catch (err) {
-      const e = handleApiErrors<NewOperationFormData>(err);
-      if (e.detail) {
-        form.setError('root', { message: e.detail });
-      } else {
-        Object.entries(e).forEach(([key, val]) =>
-          form.setError(key as keyof NewOperationFormData, { message: String(val) })
+  /** Saves a draft; when `finish` is set, also carries it out, or sends it for approval. */
+  const save = (finish: boolean) =>
+    form.handleSubmit(async (data) => {
+      let number: string;
+      let id: string;
+      try {
+        const created = await createOperation({
+          operationTypeId: operationType.id,
+          foundCaseIds: data.foundCaseIds,
+          counterpartOrganizationId: data.counterpartOrganizationId ?? undefined,
+          responsiblePersonId: data.responsiblePersonId ?? undefined,
+          notes: data.notes.trim() || undefined,
+        });
+        ({ id, operationNumber: number } = created);
+      } catch (error) {
+        const { detail, ...fields } = handleApiErrors<NewOperationFormData>(error);
+        if (detail) {
+          form.setError('root', { message: detail });
+        }
+        Object.entries(fields).forEach(([key, message]) =>
+          form.setError(key as keyof NewOperationFormData, { message: String(message) })
         );
+        return;
       }
-    }
-  };
 
-  return {
-    form,
-    selectedOpType,
-    opTypesLoading,
-    operationTypeOptions,
-    stationOptions,
-    sessionUserEmail,
-    // Case picker
-    caseSearch,
-    setCaseSearch,
-    cases,
-    casesLoading,
-    availableCases,
-    caseLabels,
-    addCase,
-    removeCase,
-    watchedFoundCaseIds,
-    watchedCounterpartStationId,
-    watchedReceiptMethod,
-    watchedTargetArea,
-    // Submit
-    handleSubmit: form.handleSubmit(onSubmit),
-  };
+      if (!finish) {
+        showNotification({ title: 'Draft saved', message: number, color: 'teal' });
+        onClose();
+        return;
+      }
+      try {
+        await (operationType.isHighPrivilege ? submitOperation(id) : executeOperation(id));
+        showNotification({
+          title: operationType.isHighPrivilege ? 'Sent for approval' : 'Done',
+          message: operationType.isHighPrivilege
+            ? `A colleague must approve ${number} before it is carried out.`
+            : `${number}: ${operationType.name}, ${data.foundCaseIds.length} document(s).`,
+          color: 'teal',
+        });
+      } catch (error) {
+        showNotification({
+          title: `${number} was saved as a draft`,
+          message: `It could not be completed: ${handleApiErrors(error).detail}`,
+          color: 'orange',
+        });
+      }
+      onClose();
+    });
+
+  return { form, foundCaseIds, labels, picker, addDocument, removeDocument, save };
 };

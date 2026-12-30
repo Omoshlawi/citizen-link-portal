@@ -1,13 +1,7 @@
 export { default as CaseDocumentImageUploadForm } from './CaseDocumentImageUploadForm';
 export { default as LostDocumentCaseForm } from './LostDocumentCaseForm';
-export { default as StationIntakeForm } from './StationIntakeForm';
+export { default as WalkInForm } from './WalkInForm';
 export { default as VerifyFoundDocumentCaseForm } from './VerifyFoundDocumentCaseForm';
 export { default as RejectFoundDocumentCaseForm } from './RejectFoundDocumentCaseForm';
-export { default as InitiateCollectionForm } from './InitiateCollectionForm';
-export { default as ConfirmCollectionForm } from './ConfirmCollectionForm';
-export { default as CancelCollectionForm } from './CancelCollectionForm';
 export { default as UpdateCasedetailsForm } from './UpdateCasedetailsForm';
 export { default as UpdateDocumentinfoForm } from './UpdateDocumentinfoForm';
-export { default as IssueOutboundCodeForm } from './IssueOutboundCodeForm';
-export { default as ConfirmOutboundCodeForm } from './ConfirmOutboundCodeForm';
-export { default as RevokeOutboundCodeForm } from './RevokeOutboundCodeForm';
