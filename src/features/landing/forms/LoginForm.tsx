@@ -137,21 +137,6 @@ const LoginForm = () => {
               Forgot password?
             </Text>
           </Link>
-          {/* Self-registration is disabled in the portal: citizens sign up in
-              the mobile app, and staff accounts are created for them and the
-              credentials issued. Kept rather than deleted so it can be
-              switched back on.
-          <Flex justify="flex-end" align="center">
-            <Text size="sm">Don't have an account?</Text>
-            <Link
-              to={callbackUrl ? `/register?callbackUrl=${encodeURIComponent(callbackUrl)}` : '/register'}
-            >
-              <Button variant="transparent" p="xs">
-                Sign up
-              </Button>
-            </Link>
-          </Flex>
-          */}
         </Flex>
       </Stack>
     </form>

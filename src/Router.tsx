@@ -7,7 +7,6 @@ import {
   ForgotPasswordPage,
   HowItWorksPage,
   LoginPage,
-  // RegisterPage, // see the commented-out /register route below
   ResetPasswordPage,
   TwoFactorVerifyPage,
   VerifyEmailPage,
@@ -78,6 +77,7 @@ import {
   AcceptInvitationPage,
   DesksTab,
   DetailsTab,
+  InvitationSignUpPage,
   InvitationsTab,
   MembersTab,
   MyOrganizationPage,
@@ -124,13 +124,7 @@ const router = createBrowserRouter([
     path: '/',
     element: <AuthLayout />,
     children: [
-      // Self-registration is disabled in the portal: citizens sign up in the
-      // mobile app, and staff accounts are created for them and the credentials
-      // issued. Kept rather than deleted so it can be switched back on.
-      // {
-      //   path: '/register',
-      //   element: <RegisterPage />,
-      // },
+      // No open registration: staff create an account from their invitation.
       {
         path: '/login',
         element: <LoginPage />,
@@ -164,6 +158,7 @@ const router = createBrowserRouter([
       { path: '/open/:resource', element: <OpenCasePage /> },
       { path: '/open/:resource/:id', element: <OpenCasePage /> },
       { path: '/accept-invitation/:id', element: <AcceptInvitationPage /> },
+      { path: '/accept-invitation/:id/sign-up', element: <InvitationSignUpPage /> },
       { path: '/delivery/confirm', element: <ConfirmDeliveryPage /> },
     ],
   },

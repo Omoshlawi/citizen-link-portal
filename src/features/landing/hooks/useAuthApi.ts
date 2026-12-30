@@ -1,8 +1,8 @@
 import { apiFetch } from '@/lib/api';
 import { TokenPair, useSessionStore } from '@/lib/global-store';
 import { useLocalStorage } from '@/lib/storage';
-import { LoginFormData, RegistrationFormData, User } from '../types';
-import { decodeJWTtoken, SESSION_TOKEN_KEY } from '../utils';
+import { LoginFormData, User } from '../types';
+import { SESSION_TOKEN_KEY } from '../utils';
 
 const loginUser = async (data: LoginFormData) => {
   const resp = await apiFetch<{ user: User; token: TokenPair }>('/auth/signin/credentials', {
@@ -21,23 +21,6 @@ const loginUser = async (data: LoginFormData) => {
     },
   }));
 
-  return responseData;
-};
-const registerUser = async (data: RegistrationFormData) => {
-  const resp = await apiFetch<{ user: User; token: TokenPair }>('/auth/signup', {
-    data,
-    method: 'POST',
-  });
-  const responseData = resp.data;
-  useSessionStore.setState((state) => ({
-    ...state,
-    session: {
-      ...state.session,
-      isAuthenticated: true,
-      token: responseData.token,
-      user: responseData.user,
-    },
-  }));
   return responseData;
 };
 
@@ -76,11 +59,6 @@ export const useAuthAPi = () => {
   return {
     loginUser: async (data: LoginFormData) => {
       const response = await loginUser(data);
-      setToken(response.token);
-      return response;
-    },
-    registerUser: async (data: RegistrationFormData) => {
-      const response = await registerUser(data);
       setToken(response.token);
       return response;
     },

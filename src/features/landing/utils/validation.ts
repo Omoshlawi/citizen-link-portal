@@ -1,23 +1,10 @@
 import { boolean, z } from 'zod';
-import { PHONE_NUMBER_REGEX } from '@/constants';
 
 export const LoginValidationSchema = z.object({
   email: z.string().min(1, 'Email is required').email('Invalid email address'),
   password: z.string().min(4, 'Password must be at least 4 characters long'),
   rememberMe: boolean().optional(),
 });
-export const RegistrationValidationSchema = z
-  .object({
-    firstName: z.string().min(1, 'First name is required'),
-    lastName: z.string().min(1, 'Last name is required'),
-    email: z.string().email('Invalid email address'),
-    // phoneNumber: z.string().regex(PHONE_NUMBER_REGEX, 'Invalid phone number'),
-    password: z.string().min(4, 'Password must be at least 4 characters long'),
-    confirmPassword: z.string().min(4, 'Password must be at least 4 characters long'),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-  });
 export const PasswordResetValidationSchema = z
   .object({
     email: z.string().email('Invalid email address'),

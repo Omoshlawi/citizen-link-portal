@@ -1,7 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
-import { Anchor, Button, Loader, Stack, Text, ThemeIcon, Title } from '@mantine/core';
+import { Button, Loader, Stack, Text, ThemeIcon, Title } from '@mantine/core';
 import { TablerIcon } from '@/components';
-import { PLAY_STORE_URL } from '@/features/deep-link/hooks/useDeepLink';
 import { authClient, constructUrl, useApi } from '@/lib/api';
 import { formatDateTime } from '@/lib/utils/helpers';
 import { InvitationActions, RoleBadges } from '../components';
@@ -36,13 +35,9 @@ const AcceptInvitationPage = () => {
           >
             Sign in
           </Button>
-          <Text size="sm" c="dimmed" ta="center">
-            No account yet? Create one with that email in the{' '}
-            <Anchor href={PLAY_STORE_URL} target="_blank" rel="noreferrer" inherit>
-              Citizen Link app
-            </Anchor>
-            , then open this link again.
-          </Text>
+          <Button component={Link} to={`/accept-invitation/${id}/sign-up`} variant="default">
+            Create an account
+          </Button>
         </>
       );
     }

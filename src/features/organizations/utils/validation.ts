@@ -86,3 +86,15 @@ export const DeskSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100, 'Too long'),
   memberIds: z.array(z.string()),
 });
+
+export const InvitationSignUpSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Enter your full name').max(100, 'Too long'),
+    password: z.string().min(8, 'At least 8 characters'),
+    confirmPassword: z.string(),
+    acceptTerms: z.boolean().refine(Boolean, 'You must accept these to continue'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    path: ['confirmPassword'],
+    message: "Passwords don't match",
+  });

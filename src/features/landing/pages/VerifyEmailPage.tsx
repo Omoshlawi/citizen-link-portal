@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Alert, Button, Loader, Stack, Text, ThemeIcon, Title } from '@mantine/core';
-import { authClient } from '@/lib/api';
 import { TablerIcon } from '@/components';
+import { authClient } from '@/lib/api';
 
 type Status = 'verifying' | 'success' | 'error';
 
@@ -15,7 +15,9 @@ const VerifyEmailPage = () => {
 
   useEffect(() => {
     if (!token) {
-      setErrorMessage('This verification link is invalid or has expired. Please request a new one.');
+      setErrorMessage(
+        'This verification link is invalid or has expired. Please request a new one.'
+      );
       setStatus('error');
       return;
     }
@@ -58,11 +60,11 @@ const VerifyEmailPage = () => {
               Email Verified!
             </Title>
             <Text size="sm" c="dimmed" ta="center" maw={320}>
-              Your email address has been verified successfully. You can now sign in to your account.
+              Your email address has been verified successfully. You can now use the portal.
             </Text>
           </Stack>
-          <Button component={Link} to="/login" leftSection={<TablerIcon name="login" size={16} />}>
-            Proceed to Sign In
+          <Button component={Link} to="/dashboard">
+            Continue
           </Button>
         </>
       )}
@@ -77,12 +79,7 @@ const VerifyEmailPage = () => {
               Verification Failed
             </Title>
           </Stack>
-          <Alert
-            color="red"
-            icon={<TablerIcon name="alertCircle" size={16} />}
-            maw={360}
-            w="100%"
-          >
+          <Alert color="red" icon={<TablerIcon name="alertCircle" size={16} />} maw={360} w="100%">
             {errorMessage}
           </Alert>
           <Text

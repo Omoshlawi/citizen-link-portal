@@ -1,4 +1,5 @@
 export { default as AcceptInvitationPage } from './AcceptInvitationPage';
+export { default as InvitationSignUpPage } from './InvitationSignUpPage';
 export { default as OrganizationsPage } from './OrganizationsPage';
 export { default as MyOrganizationPage } from './my/MyOrganizationPage';
 export { DesksTab } from './my/DesksTab';

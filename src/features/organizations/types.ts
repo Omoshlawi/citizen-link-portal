@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   ChangeRoleSchema,
   DeskSchema,
+  InvitationSignUpSchema,
   InviteMemberSchema,
   OrganizationRoleSchema,
   OrganizationSchema,
@@ -69,6 +70,12 @@ export interface ReceivedInvitation extends Invitation {
   organizationName: string;
 }
 
+/** What anyone holding the link in an invitation email may see before signing in. */
+export interface InvitationPreview {
+  email: string;
+  organizationName: string;
+}
+
 export interface OrganizationRole {
   id: string;
   role: string;
@@ -97,4 +104,5 @@ export interface Desk {
 export type InviteMemberFormData = z.infer<typeof InviteMemberSchema>;
 export type ChangeRoleFormData = z.infer<typeof ChangeRoleSchema>;
 export type OrganizationRoleFormData = z.infer<typeof OrganizationRoleSchema>;
+export type InvitationSignUpFormData = z.infer<typeof InvitationSignUpSchema>;
 export type DeskFormData = z.infer<typeof DeskSchema>;

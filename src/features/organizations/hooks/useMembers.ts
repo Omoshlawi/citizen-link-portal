@@ -3,6 +3,7 @@ import { constructUrl, useApi } from '@/lib/api';
 import {
   Desk,
   Invitation,
+  InvitationPreview,
   OrganizationMember,
   OrganizationResource,
   OrganizationRole,
@@ -63,4 +64,12 @@ export const useReceivedInvitations = () => {
     invitations: (data?.data ?? []).filter(({ expiresAt }) => new Date(expiresAt) > new Date()),
     isLoading,
   };
+};
+
+/** Who an invitation is for, readable before signing in. */
+export const useInvitationPreview = (id?: string) => {
+  const { data, isLoading } = useApi<{ data: InvitationPreview }>(
+    id ? `/extended/auth/invitations/${id}` : null
+  );
+  return { invitation: data?.data ?? null, isLoading };
 };
