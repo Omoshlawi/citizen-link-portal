@@ -102,6 +102,7 @@ const TwoFactorSettings = () => {
   // Step 0 → 1: verify password, get TOTP URI + backup codes
   const onSubmitPassword = async (data: z.infer<typeof PasswordSchema>) => {
     const result = await authClient.twoFactor.enable({
+      method: 'totp',
       password: data.password,
       issuer: 'CitizenLink',
     });
@@ -111,8 +112,9 @@ const TwoFactorSettings = () => {
       });
       return;
     }
-    setTotpUri(result.data!.totpURI);
-    setBackupCodes(result.data!.backupCodes);
+    if (result.data.method !== 'totp') { return; }
+    setTotpUri(result.data.totpURI);
+    setBackupCodes(result.data.backupCodes);
     setStep(1);
   };
 

@@ -20,12 +20,12 @@ const ForgotPasswordForm: React.FC = () => {
     resolver: zodResolver(ForgotPasswordSchema),
   });
 
-  const { forgetPassword } = useAuthClent();
+  const { requestPasswordReset } = useAuthClent();
   const navigate = useNavigate();
 
   const handleSubmit: SubmitHandler<ForgotPasswordFormData> = async (data) => {
     try {
-      const { error } = await forgetPassword({
+      const { error } = await requestPasswordReset({
         email: data.email,
         redirectTo: '/reset-password',
       });
