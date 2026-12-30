@@ -30,10 +30,12 @@ export const useOrganizationPermissions = () => {
   );
   const permissions = data?.data?.permissions ?? {};
 
-  const mayHandle = useCallback(
-    (action: CustodyAction) => Boolean(data?.data?.permissions.custody?.includes(action)),
+  const may = useCallback(
+    (resource: string, action: string) =>
+      Boolean(data?.data?.permissions[resource]?.includes(action)),
     [data]
   );
+  const mayHandle = useCallback((action: CustodyAction) => may('custody', action), [may]);
 
-  return { permissions, mayHandle, error, isLoading: organizationLoading || isLoading };
+  return { permissions, may, mayHandle, error, isLoading: organizationLoading || isLoading };
 };

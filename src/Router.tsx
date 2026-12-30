@@ -74,7 +74,16 @@ import {
   OrganizationSelectionLayout,
 } from './features/organization-context/components';
 import { OrganizationSelectionPage } from './features/organization-context/pages';
-import { OrganizationsPage } from './features/organizations/pages';
+import {
+  AcceptInvitationPage,
+  DesksTab,
+  DetailsTab,
+  InvitationsTab,
+  MembersTab,
+  MyOrganizationPage,
+  OrganizationRolesTab,
+  OrganizationsPage,
+} from './features/organizations/pages';
 import {
   PasswordSettings,
   ProfileSettings,
@@ -154,6 +163,7 @@ const router = createBrowserRouter([
     children: [
       { path: '/open/:resource', element: <OpenCasePage /> },
       { path: '/open/:resource/:id', element: <OpenCasePage /> },
+      { path: '/accept-invitation/:id', element: <AcceptInvitationPage /> },
       { path: '/delivery/confirm', element: <ConfirmDeliveryPage /> },
     ],
   },
@@ -280,6 +290,18 @@ const router = createBrowserRouter([
           {
             path: 'document-operation-types',
             element: gated('document-operation-types', <DocumentOperationTypesPage />),
+          },
+          {
+            path: 'organization',
+            element: gated('organization', <MyOrganizationPage />),
+            children: [
+              { index: true, element: <Navigate to="members" replace /> },
+              { path: 'members', element: <MembersTab /> },
+              { path: 'invitations', element: <InvitationsTab /> },
+              { path: 'roles', element: <OrganizationRolesTab /> },
+              { path: 'desks', element: <DesksTab /> },
+              { path: 'details', element: <DetailsTab /> },
+            ],
           },
           { path: 'organizations', element: gated('organizations', <OrganizationsPage />) },
           { path: 'components', element: <UiComponents /> },

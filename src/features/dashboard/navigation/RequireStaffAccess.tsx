@@ -3,6 +3,7 @@ import { Alert, Button, Center, Loader, Stack, Text } from '@mantine/core';
 import { TablerIcon } from '@/components';
 import { useMyPermissions } from '@/features/admin/hooks/useRoleRecords';
 import { useMemberships } from '@/features/organization-context/hooks';
+import { PendingInvitations } from '@/features/organizations/components';
 import { authClient } from '@/lib/api';
 import { hasAnyPermission, PLATFORM_STAFF } from './permissions';
 
@@ -39,6 +40,7 @@ export const RequireStaffAccess = ({ children }: { children: ReactNode }) => {
           <Text ta="center">
             This portal is for staff. Ask your organization's administrator to invite you.
           </Text>
+          <PendingInvitations />
           <Button variant="default" onClick={() => authClient.signOut()}>
             Sign out
           </Button>

@@ -4,6 +4,7 @@ import type { PublicOrganization } from '@/features/organizations/types';
 export interface Membership {
   id: string;
   organizationId: string;
+  userId: string;
   /** Role slugs, comma-separated. */
   role: string;
   createdAt: string;

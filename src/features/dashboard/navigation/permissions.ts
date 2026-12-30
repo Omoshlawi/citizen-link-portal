@@ -27,6 +27,15 @@ export const PAGE_PERMISSIONS: Record<string, PageRule> = {
   // Work inside the active organization
   handovers: { organization: { custody: ['view'] } },
   custody: { organization: { custody: ['view'] } },
+  organization: {
+    organization: {
+      organization: ['update'],
+      member: ['update', 'delete'],
+      invitation: ['create', 'cancel'],
+      team: ANY_WRITE,
+      ac: ANY_WRITE,
+    },
+  },
 
   // Configuration
   organizations: { platform: { organization: ['create', 'close'] } },

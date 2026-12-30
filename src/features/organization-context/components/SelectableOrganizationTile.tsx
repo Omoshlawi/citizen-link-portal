@@ -1,12 +1,7 @@
 import { FC } from 'react';
 import { Badge, Group, Radio, Stack, Text } from '@mantine/core';
 import { Membership } from '../types';
-
-/** Turns a role slug such as `front-desk` into "Front desk". */
-const roleLabel = (slug: string) => {
-  const words = slug.trim().replace(/[-_]/g, ' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
-};
+import { parseRoles, roleLabel } from '../utils';
 
 const SelectableOrganizationTile: FC<{ membership: Membership }> = ({
   membership: { organization, organizationId, role },
@@ -21,7 +16,7 @@ const SelectableOrganizationTile: FC<{ membership: Membership }> = ({
           {[organization.level2, organization.level1].filter(Boolean).join(' · ')}
         </Text>
         <Group gap={4}>
-          {role.split(',').map((slug) => (
+          {parseRoles(role).map((slug) => (
             <Badge key={slug} size="xs" variant="light" color="civicBlue">
               {roleLabel(slug)}
             </Badge>

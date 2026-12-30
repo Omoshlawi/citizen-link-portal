@@ -13,6 +13,14 @@ export const useOrganizations = (params: Record<string, any> = {}, enabled = tru
   };
 };
 
+/** One organization by its ID, closed or not. */
+export const useOrganization = (id: string | null) => {
+  const { data, error, isLoading } = useApi<APIFetchResponse<PublicOrganization>>(
+    id ? `/organizations/${id}` : null
+  );
+  return { organization: data?.data ?? null, error, isLoading };
+};
+
 export const useOrganizationCategories = () => {
   const { data, isLoading } = useApi<APIFetchResponse<PaginatedData<OrganizationCategory>>>(
     constructUrl('/organization-categories', { limit: 100 })

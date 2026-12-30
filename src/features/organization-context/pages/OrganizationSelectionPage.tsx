@@ -14,6 +14,7 @@ import {
   Title,
 } from '@mantine/core';
 import { TablerIcon } from '@/components';
+import { PendingInvitations } from '@/features/organizations/components';
 import { SelectableOrganizationTile } from '../components';
 import { useOrganizationSelection } from '../hooks/useOrganizationSelection';
 
@@ -48,6 +49,8 @@ const OrganizationSelectionPage: React.FC = () => {
         </Stack>
         <Divider />
       </Box>
+
+      <PendingInvitations />
 
       <TextInput
         placeholder="Search your organizations…"

@@ -56,3 +56,33 @@ export const OrganizationSchema = z
     message: 'Give both latitude and longitude, or neither',
     path: ['latitude'],
   });
+
+const roles = z.array(z.string()).min(1, 'Choose at least one role');
+
+export const InviteMemberSchema = z.object({
+  email: z.string().trim().email('Enter a valid email'),
+  roles,
+  deskIds: z.array(z.string()),
+});
+
+export const ChangeRoleSchema = z.object({ roles });
+
+export const OrganizationRoleSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, 'At least 2 characters')
+    .max(50, 'Too long')
+    .regex(/^[a-zA-Z0-9][a-zA-Z0-9 _-]*$/, 'Use letters, numbers, spaces and hyphens only'),
+  description: z.string().trim().max(200, 'Too long'),
+  permission: z
+    .record(z.array(z.string()))
+    .refine((permission) => Object.values(permission).some((actions) => actions.length > 0), {
+      message: 'Choose at least one thing this role can do',
+    }),
+});
+
+export const DeskSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required').max(100, 'Too long'),
+  memberIds: z.array(z.string()),
+});

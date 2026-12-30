@@ -44,10 +44,11 @@ const navConfig: NavEntry[] = [
   },
   {
     type: 'group',
-    label: 'Our Documents',
+    label: 'Our Organization',
     items: [
       { icon: 'arrowsExchange', label: 'Handovers', href: 'handovers' },
       { icon: 'buildingWarehouse', label: 'Custody', href: 'custody' },
+      { icon: 'usersGroup', label: 'People & Details', href: 'organization' },
     ],
   },
   {

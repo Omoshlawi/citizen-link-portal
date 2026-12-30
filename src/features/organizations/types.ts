@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { OrganizationSchema } from './utils/validation';
+import {
+  ChangeRoleSchema,
+  DeskSchema,
+  InviteMemberSchema,
+  OrganizationRoleSchema,
+  OrganizationSchema,
+} from './utils/validation';
 
 export interface OrganizationCategory {
   id: string;
@@ -36,3 +42,59 @@ export interface PublicOrganization {
 
 export type OrganizationFormInput = z.input<typeof OrganizationSchema>;
 export type OrganizationFormData = z.output<typeof OrganizationSchema>;
+
+export interface OrganizationMember {
+  id: string;
+  userId: string;
+  /** Role slugs, comma-separated. */
+  role: string;
+  createdAt: string;
+  user: { id: string; name: string; email: string; image?: string | null };
+}
+
+export type InvitationStatus = 'pending' | 'accepted' | 'rejected' | 'canceled';
+
+export interface Invitation {
+  id: string;
+  organizationId: string;
+  email: string;
+  role: string;
+  status: InvitationStatus;
+  expiresAt: string;
+  createdAt: string;
+}
+
+/** An invitation as the invited person sees it. */
+export interface ReceivedInvitation extends Invitation {
+  organizationName: string;
+}
+
+export interface OrganizationRole {
+  id: string;
+  role: string;
+  description?: string | null;
+  permission: Record<string, string[]>;
+  /** Owner, admin and member exist everywhere and can't be changed. */
+  isBuiltIn: boolean;
+}
+
+/** A privilege an organization can give to its own roles. */
+export interface OrganizationResource {
+  slug: string;
+  name: string;
+  description: string | null;
+  actions: { slug: string; name: string }[];
+}
+
+/** A place of work inside the organization, such as Gate A. Better Auth calls it a team. */
+export interface Desk {
+  id: string;
+  name: string;
+  createdAt: string;
+  members: { userId: string; name: string }[];
+}
+
+export type InviteMemberFormData = z.infer<typeof InviteMemberSchema>;
+export type ChangeRoleFormData = z.infer<typeof ChangeRoleSchema>;
+export type OrganizationRoleFormData = z.infer<typeof OrganizationRoleSchema>;
+export type DeskFormData = z.infer<typeof DeskSchema>;

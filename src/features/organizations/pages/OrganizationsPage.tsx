@@ -3,25 +3,15 @@ import { ColumnDef } from '@tanstack/react-table';
 import { ActionIcon, Badge, Checkbox, Menu, Select, Stack, Text, TextInput } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { showNotification } from '@mantine/notifications';
-import { DashboardPageHeader, launchWorkspace, StateFullDataTable, TablerIcon } from '@/components';
+import { DashboardPageHeader, StateFullDataTable, TablerIcon } from '@/components';
 import { useMyPermissions } from '@/features/admin/hooks/useRoleRecords';
 import { useMemberships } from '@/features/organization-context/hooks';
+import { parseRoles } from '@/features/organization-context/utils';
 import { useTableUrlFilters } from '@/hooks/useTableUrlFilters';
 import { handleApiErrors } from '@/lib/api';
-import OrganizationForm from '../forms/OrganizationForm';
 import { useOrganizationCategories, useOrganizations, useOrganizationsApi } from '../hooks';
 import { PublicOrganization } from '../types';
-
-const launchForm = (organization?: PublicOrganization) => {
-  const close = launchWorkspace(
-    <OrganizationForm organization={organization} closeWorkspace={() => close()} />,
-    {
-      title: organization ? `Edit ${organization.name}` : 'New organization',
-      width: 'wide',
-      expandable: true,
-    }
-  );
-};
+import { launchOrganizationForm } from '../utils/launchOrganizationForm';
 
 type OrganizationMenuProps = {
   organization: PublicOrganization;
@@ -80,7 +70,7 @@ const OrganizationMenu: React.FC<OrganizationMenuProps> = ({ organization, mayEd
         {mayEdit && (
           <Menu.Item
             leftSection={<TablerIcon name="edit" size={14} />}
-            onClick={() => launchForm(organization)}
+            onClick={() => launchOrganizationForm(organization)}
           >
             Edit
           </Menu.Item>
@@ -145,7 +135,7 @@ const OrganizationsPage: React.FC = () => {
     // Details belong to the organization, so only its own owners and admins change them
     const managed = new Set(
       memberships
-        .filter(({ role }) => role.split(',').some((slug) => ['owner', 'admin'].includes(slug)))
+        .filter(({ role }) => parseRoles(role).some((slug) => ['owner', 'admin'].includes(slug)))
         .map(({ organizationId }) => organizationId)
     );
     return [
@@ -202,7 +192,7 @@ const OrganizationsPage: React.FC = () => {
         isLoading={isLoading || permissionsLoading}
         error={error}
         columns={columns}
-        onAdd={mayCreate ? () => launchForm() : undefined}
+        onAdd={mayCreate ? () => launchOrganizationForm() : undefined}
         nothingFoundMessage="No organizations found."
         renderActions={() => (
           <>
