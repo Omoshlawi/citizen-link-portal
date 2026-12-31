@@ -1,6 +1,6 @@
 import { Alert, Badge, Button, Group, Loader, Stack, Text } from '@mantine/core';
 import { launchWorkspace, TablerIcon } from '@/components';
-import { useUserHasSystemAccess } from '@/hooks/useSystemAccess';
+import { useDashboardPermissions } from '@/features/dashboard/navigation/useDashboard';
 import ResolveExtractionForm from '../forms/ResolveExtractionForm';
 import UpdateDocumentinfoForm from '../forms/UpdateDocumentinfoForm';
 import { useRetryExtraction } from '../hooks/useRetryExtraction';
@@ -27,7 +27,9 @@ interface CaseExtractionAlertProps {
 }
 
 const CaseExtractionAlert = ({ extraction, documentCase }: CaseExtractionAlertProps) => {
-  const { hasAccess: canResolve } = useUserHasSystemAccess({ documentCase: ['resolveExtraction'] });
+  const { may } = useDashboardPermissions();
+  const canResolve = may('documentCase', 'resolveExtraction');
+  const canUpdate = may('documentCase', 'update');
   const { retry, isRetrying } = useRetryExtraction(documentCase.id);
 
   // Gate on the extraction itself, not the case type. A lost case with a photo is
@@ -106,7 +108,7 @@ const CaseExtractionAlert = ({ extraction, documentCase }: CaseExtractionAlertPr
 
           {canResolve && (
             <Group gap="xs">
-              {!isResolved && documentCase.document && (
+              {canUpdate && !isResolved && documentCase.document && (
                 <Button
                   size="xs"
                   variant="outline"

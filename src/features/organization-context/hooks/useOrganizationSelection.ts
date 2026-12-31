@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { showNotification } from '@mantine/notifications';
 import { handleApiErrors } from '@/lib/api';
+import { samePageIn } from '../utils';
 import { useActiveOrganization } from './useActiveOrganization';
 import { useMemberships } from './useMemberships';
 import {
@@ -14,7 +15,7 @@ export const useOrganizationSelection = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { memberships, isLoading } = useMemberships();
-  const { organizationId, setActive } = useActiveOrganization();
+  const { organizationId } = useActiveOrganization();
   const { preferredOrganizationId } = usePreferredOrganization();
 
   const [search, setSearch] = useState('');
@@ -33,21 +34,24 @@ export const useOrganizationSelection = () => {
   );
 
   const handleConfirm = async () => {
-    if (!selectedId) {
+    const chosen = memberships.find((m) => m.organizationId === selectedId);
+    if (!selectedId || !chosen) {
       return;
     }
     setIsSaving(true);
     try {
-      await setActive(selectedId);
       if (remember) {
         await savePreferredOrganization(selectedId);
       } else if (preferredOrganizationId) {
         await clearPreferredOrganization();
       }
-      navigate(searchParams.get('callBackUrl') || '/dashboard', { replace: true });
+      // Its dashboard switches the session to it
+      navigate(samePageIn(chosen.organization.slug, searchParams.get('callBackUrl')), {
+        replace: true,
+      });
     } catch (error) {
       showNotification({
-        title: 'Could not open the organization',
+        title: 'Could not remember your choice',
         message: handleApiErrors(error).detail,
         color: 'red',
       });

@@ -1,35 +1,14 @@
 import { useMemo } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
-import { Link, Outlet, useSearchParams } from 'react-router-dom';
-import { Anchor, Badge, Button, Group, Select, Stack, Text, TextInput } from '@mantine/core';
-import {
-  DashboardPageHeader,
-  RouteTab,
-  RouteTabs,
-  StateFullDataTable,
-  StatusBadge,
-  TablerIcon,
-} from '@/components';
-import { launchWorkspace } from '@/components/Workspace';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Anchor, Select, Stack, Text, TextInput } from '@mantine/core';
+import { DashboardPageHeader, StateFullDataTable, StatusBadge, TablerIcon } from '@/components';
 import { useDocumentTypes } from '@/features/admin/hooks/useDocumentTypes';
+import { useDashboard } from '@/features/dashboard/navigation/useDashboard';
 import { useTableUrlFilters } from '@/hooks/useTableUrlFilters';
 import { formatDate } from '@/lib/utils/helpers';
-import { LostDocumentCaseForm } from '../forms';
 import { useDocumentCases } from '../hooks';
-import {
-  CustodyStatus,
-  DocumentCase,
-  FoundDocumentCaseStatus,
-  LostDocumentCaseStatus,
-} from '../types';
-
-export type CaseTab = 'all' | 'lost' | 'found';
-
-const LOST_STATUS_OPTIONS = [
-  { label: 'Draft', value: LostDocumentCaseStatus.DRAFT },
-  { label: 'Submitted', value: LostDocumentCaseStatus.SUBMITTED },
-  { label: 'Completed', value: LostDocumentCaseStatus.COMPLETED },
-];
+import { DocumentCase, FoundDocumentCaseStatus } from '../types';
 
 const FOUND_STATUS_OPTIONS = [
   { label: 'Draft', value: FoundDocumentCaseStatus.DRAFT },
@@ -46,16 +25,8 @@ const EXTRACTION_STATUS_OPTIONS = [
   { label: 'Processing: Failed', value: 'FAILED' },
 ];
 
-const CUSTODY_STATUS_OPTIONS = [
-  { label: 'With Finder', value: CustodyStatus.WITH_FINDER },
-  { label: 'In Custody', value: CustodyStatus.IN_CUSTODY },
-  { label: 'In Transit', value: CustodyStatus.IN_TRANSIT },
-  { label: 'Handed Over', value: CustodyStatus.HANDED_OVER },
-  { label: 'Disposed', value: CustodyStatus.DISPOSED },
-];
-
-/** Case list for one tab; the tab comes from the route (`/cases`, `/cases/lost`, `/cases/found`). */
-export const DocumentCasesTable = ({ type: activeTab }: { type: CaseTab }) => {
+const DocumentCasesTable = () => {
+  const { to } = useDashboard();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const {
@@ -104,40 +75,14 @@ export const DocumentCasesTable = ({ type: activeTab }: { type: CaseTab }) => {
     );
   };
 
-  const custodyStatus = searchParams.get('custodyStatus');
-
-  const setCustodyStatus = (value: string | null) => {
-    setSearchParams(
-      (prev) => {
-        if (value) {
-          prev.set('custodyStatus', value);
-        } else {
-          prev.delete('custodyStatus');
-        }
-        prev.set('page', '1');
-        return prev;
-      },
-      { replace: true }
-    );
-  };
-
-  const vParam =
-    activeTab === 'found'
-      ? 'custom:include(foundDocumentCase:include(currentOrganization),document:include(type),user,extractions)'
-      : activeTab === 'lost'
-        ? 'custom:include(lostDocumentCase,document:include(type),user,extractions)'
-        : 'custom:include(foundDocumentCase:include(currentOrganization),lostDocumentCase,document:include(type),user,extractions)';
-
   const documentCasesAsync = useDocumentCases({
-    v: vParam,
-    ...(activeTab !== 'all' && { caseType: activeTab.toUpperCase() }),
+    caseType: 'FOUND',
     page,
     limit: pageSize,
     ...(search && { search }),
     ...(status && { status }),
     ...(extractionStatus && { extractionStatus }),
     ...(documentType && { documentType }),
-    ...(custodyStatus && { custodyStatus }),
   });
 
   const { documentTypes } = useDocumentTypes();
@@ -145,13 +90,6 @@ export const DocumentCasesTable = ({ type: activeTab }: { type: CaseTab }) => {
     () => documentTypes.map((type) => ({ label: type.name, value: type.id })),
     [documentTypes]
   );
-
-  const statusOptions =
-    activeTab === 'lost'
-      ? LOST_STATUS_OPTIONS
-      : activeTab === 'found'
-        ? FOUND_STATUS_OPTIONS
-        : null;
 
   const columns = useMemo<ColumnDef<DocumentCase>[]>(
     () => [
@@ -161,21 +99,9 @@ export const DocumentCasesTable = ({ type: activeTab }: { type: CaseTab }) => {
         enableHiding: false,
         cell({ row: { original: documentCase } }) {
           return (
-            <Anchor component={Link} to={`/dashboard/cases/${documentCase.id}`}>
+            <Anchor component={Link} to={to(`cases/${documentCase.id}`)}>
               {documentCase.caseNumber}
             </Anchor>
-          );
-        },
-      },
-      {
-        header: 'Type',
-        id: 'caseType',
-        cell: ({ row: { original } }) => {
-          const isLost = !!original.lostDocumentCase;
-          return (
-            <Badge color={isLost ? 'orange' : 'teal'} variant="light" size="sm">
-              {isLost ? 'Lost' : 'Found'}
-            </Badge>
           );
         },
       },
@@ -211,7 +137,7 @@ export const DocumentCasesTable = ({ type: activeTab }: { type: CaseTab }) => {
         cell: ({ row: { original } }) => original.document?.type?.name ?? '—',
       },
       {
-        header: activeTab === 'lost' ? 'Lost Date' : activeTab === 'found' ? 'Found Date' : 'Date',
+        header: 'Found Date',
         accessorKey: 'eventDate',
         cell: ({ row: { original } }) => formatDate(original.eventDate),
       },
@@ -219,8 +145,7 @@ export const DocumentCasesTable = ({ type: activeTab }: { type: CaseTab }) => {
         header: 'Status',
         id: 'status',
         cell: ({ row: { original } }) => {
-          const caseStatus =
-            original.lostDocumentCase?.status ?? original.foundDocumentCase?.status;
+          const caseStatus = original.foundDocumentCase?.status;
           return <StatusBadge status={caseStatus} />;
         },
       },
@@ -231,8 +156,6 @@ export const DocumentCasesTable = ({ type: activeTab }: { type: CaseTab }) => {
           const extraction = original.extractions
             ?.slice()
             .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
-          // Keyed on the extraction existing, not on lostDocumentCase.auto — a lost case
-          // with an attached photo is auto=false yet does extract.
           if (!extraction) {
             return (
               <Text size="sm" c="dimmed">
@@ -261,52 +184,16 @@ export const DocumentCasesTable = ({ type: activeTab }: { type: CaseTab }) => {
         accessorKey: 'createdAt',
         cell: ({ row: { original } }) => formatDate(original.createdAt),
       },
-      {
-        header: 'Custody',
-        id: 'custodyStatus',
-        cell: ({ row: { original } }) => {
-          const status = original.foundDocumentCase?.custodyStatus;
-          if (!status) {
-            return '—';
-          }
-          return <StatusBadge status={status} />;
-        },
-      },
-      {
-        header: 'Held By',
-        id: 'currentOrganization',
-        cell: ({ row: { original } }) =>
-          original.foundDocumentCase?.currentOrganization?.name ?? '—',
-      },
     ],
-    [activeTab]
+    [to]
   );
   return (
     <StateFullDataTable
       {...documentCasesAsync}
       data={documentCasesAsync.reports}
-      columns={[...columns]}
+      columns={columns}
       renderActions={() => (
         <>
-          <Group gap="xs" wrap="nowrap">
-            <Button
-              size="xs"
-              variant="light"
-              color="orange"
-              leftSection={<TablerIcon name="fileSearch" size={14} />}
-              onClick={() => {
-                const dismiss = launchWorkspace(
-                  <LostDocumentCaseForm
-                    onSuccess={() => dismiss()}
-                    closeWorkspace={() => dismiss()}
-                  />,
-                  { title: 'Report Lost Document' }
-                );
-              }}
-            >
-              Report Lost
-            </Button>
-          </Group>
           <TextInput
             placeholder="Search cases..."
             leftSection={<TablerIcon name="search" size={14} />}
@@ -315,17 +202,15 @@ export const DocumentCasesTable = ({ type: activeTab }: { type: CaseTab }) => {
             size="xs"
             w={200}
           />
-          {statusOptions && (
-            <Select
-              placeholder="Status"
-              data={statusOptions}
-              value={status}
-              onChange={setStatus}
-              size="xs"
-              clearable
-              w={140}
-            />
-          )}
+          <Select
+            placeholder="Status"
+            data={FOUND_STATUS_OPTIONS}
+            value={status}
+            onChange={setStatus}
+            size="xs"
+            clearable
+            w={140}
+          />
           <Select
             placeholder="Document Type"
             data={documentTypeOptions}
@@ -345,17 +230,6 @@ export const DocumentCasesTable = ({ type: activeTab }: { type: CaseTab }) => {
             clearable
             w={160}
           />
-          {activeTab === 'found' && (
-            <Select
-              placeholder="Custody"
-              data={CUSTODY_STATUS_OPTIONS}
-              value={custodyStatus}
-              onChange={setCustodyStatus}
-              size="xs"
-              clearable
-              w={140}
-            />
-          )}
         </>
       )}
       pagination={{
@@ -369,22 +243,11 @@ export const DocumentCasesTable = ({ type: activeTab }: { type: CaseTab }) => {
   );
 };
 
-const TABS: RouteTab[] = [
-  { value: '', label: 'All Cases', icon: 'files' },
-  { value: 'lost', label: 'Lost', icon: 'fileSearch' },
-  { value: 'found', label: 'Found', icon: 'fileCheck' },
-];
-
-/** Layout route: the tab is the path (`/dashboard/cases[/lost|/found]`), rendered via `<Outlet />`. */
+/** Found documents only: a lost report belongs to no organization. */
 const DocumentCasesPage = () => (
   <Stack gap="md">
-    <DashboardPageHeader
-      title="Cases"
-      subTitle="Manage lost and found document cases"
-      icon="files"
-    />
-    <RouteTabs basePath="/dashboard/cases" tabs={TABS} />
-    <Outlet />
+    <DashboardPageHeader title="Cases" subTitle="Found documents held here" icon="files" />
+    <DocumentCasesTable />
   </Stack>
 );
 

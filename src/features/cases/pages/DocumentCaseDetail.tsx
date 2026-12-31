@@ -9,25 +9,36 @@ import {
   TablerIcon,
 } from '@/components';
 import { TablerIconName } from '@/components/TablerIcon';
+import { useMyPermissions } from '@/features/admin/hooks/useRoleRecords';
+import { hasAnyPermission, PermissionRule } from '@/features/dashboard/navigation/permissions';
+import { useDashboard } from '@/features/dashboard/navigation/useDashboard';
+import { usePagePermissions } from '@/features/dashboard/navigation/usePagePermissions';
 import { useActiveExchange } from '@/features/exchange';
 import { CaseCollectionAlert, CaseExtractionAlert, DocumentCaseActions } from '../components';
 import { useDocumentCase } from '../hooks';
 import { CaseType, DocumentCase, FoundDocumentCaseStatus, LostDocumentCaseStatus } from '../types';
 import DocumentCaseDetailSkeleton from './DocumentCaseDetailSkeleton';
 
+const READING_LOGS: PermissionRule = { docai: ['view-stages'] };
+
 export type CaseDetailContext = {
   reportData: DocumentCase;
   reportType: CaseType;
   status: LostDocumentCaseStatus | FoundDocumentCaseStatus;
-  hasExtractions: boolean;
+  /** The reading logs are for the people who run the platform. */
+  showProcessing: boolean;
+  showExchanges: boolean;
   foundCaseId?: string;
 };
 
 /** Read the case loaded by the `DocumentCaseDetail` layout from inside a tab route. */
 export const useCaseDetail = () => useOutletContext<CaseDetailContext>();
 
-/** Layout route: each tab is a child path under `/dashboard/cases/:reportId`. */
+/** Layout route: each tab is a child path under `cases/:reportId`. */
 const DocumentCaseDetail = () => {
+  const { to } = useDashboard();
+  const { permissions } = useMyPermissions();
+  const { canAccess } = usePagePermissions();
   const { reportId } = useParams<{ reportId: string }>();
   const { error, isLoading, report: reportData } = useDocumentCase(reportId);
 
@@ -50,7 +61,9 @@ const DocumentCaseDetail = () => {
     ? reportData.lostDocumentCase?.status || LostDocumentCaseStatus.SUBMITTED
     : reportData.foundDocumentCase?.status || FoundDocumentCaseStatus.DRAFT;
   const pointAwarded = reportData.foundDocumentCase?.pointAwarded ?? 0;
-  const hasExtractions = (reportData.extractions?.length ?? 0) > 0;
+  const showProcessing =
+    hasAnyPermission(permissions, READING_LOGS) && (reportData.extractions?.length ?? 0) > 0;
+  const showExchanges = !isLostCase && canAccess('handovers');
 
   const tabs: RouteTab[] = [
     { value: 'document', label: 'Document', icon: 'id' },
@@ -58,10 +71,10 @@ const DocumentCaseDetail = () => {
     { value: 'location', label: 'Location', icon: 'mapPin' },
     { value: 'details', label: 'Report Details', icon: 'infoCircle' },
     { value: 'additional', label: 'Additional', icon: 'fileText' },
-    ...(hasExtractions
+    ...(showProcessing
       ? [{ value: 'ai-processing', label: 'AI Processing', icon: 'robot' } as RouteTab]
       : []),
-    ...(!isLostCase
+    ...(showExchanges
       ? [{ value: 'exchanges', label: 'Exchanges', icon: 'arrowsExchange' } as RouteTab]
       : []),
     ...(!isLostCase
@@ -73,7 +86,8 @@ const DocumentCaseDetail = () => {
     reportData,
     reportType,
     status,
-    hasExtractions,
+    showProcessing,
+    showExchanges,
     foundCaseId,
   };
 
@@ -133,7 +147,7 @@ const DocumentCaseDetail = () => {
       {hasActiveVerification && <CaseCollectionAlert />}
 
       <Stack gap="md">
-        <RouteTabs basePath={`/dashboard/cases/${reportData.id}`} tabs={tabs} iconSize={16} />
+        <RouteTabs basePath={to(`cases/${reportData.id}`)} tabs={tabs} iconSize={16} />
         <Outlet context={context} />
       </Stack>
     </Stack>

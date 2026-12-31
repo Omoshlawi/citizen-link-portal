@@ -1,7 +1,10 @@
 import { useMemo } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
-import { ActionIcon, Menu, Text, TextInput } from '@mantine/core';
+import { Link } from 'react-router-dom';
+import { ActionIcon, Anchor, Menu, Text, TextInput } from '@mantine/core';
 import { StateFullDataTable, TablerIcon } from '@/components';
+import { useDashboard } from '@/features/dashboard/navigation/useDashboard';
+import { usePagePermissions } from '@/features/dashboard/navigation/usePagePermissions';
 import { useTableUrlFilters } from '@/hooks/useTableUrlFilters';
 import { getOperationIcon } from '../components';
 import { useHeldDocuments } from '../hooks/useCustody';
@@ -49,6 +52,9 @@ export const HeldDocumentsTab = () => {
     limit: pageSize,
     search: search || undefined,
   });
+  const { to } = useDashboard();
+  const { canAccess } = usePagePermissions();
+  const opensCases = canAccess('cases');
   const { operationTypes } = useStartableOperations();
 
   const columns = useMemo<ColumnDef<CustodyDocument>[]>(() => {
@@ -57,11 +63,16 @@ export const HeldDocumentsTab = () => {
       {
         header: 'Case No.',
         accessorKey: 'caseNumber',
-        cell: ({ row: { original } }) => (
-          <Text size="sm" fw={500}>
-            {original.caseNumber}
-          </Text>
-        ),
+        cell: ({ row: { original } }) =>
+          opensCases ? (
+            <Anchor component={Link} to={to(`cases/${original.caseId}`)} size="sm">
+              {original.caseNumber}
+            </Anchor>
+          ) : (
+            <Text size="sm" fw={500}>
+              {original.caseNumber}
+            </Text>
+          ),
       },
       {
         header: 'Document type',
@@ -80,7 +91,7 @@ export const HeldDocumentsTab = () => {
           ]
         : []),
     ];
-  }, [operationTypes]);
+  }, [operationTypes, opensCases, to]);
 
   return (
     <StateFullDataTable

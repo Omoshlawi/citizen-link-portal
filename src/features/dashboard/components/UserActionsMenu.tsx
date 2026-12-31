@@ -3,9 +3,11 @@ import { ActionIcon, Menu, Text } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { TablerIcon } from '@/components';
 import { authClient } from '@/lib/api';
+import { useDashboard } from '../navigation';
 import ImpersonateUser from './ImpersonateUser';
 
 const UserActionsMenu = () => {
+  const { to } = useDashboard();
   return (
     <Menu position="bottom-end" withArrow>
       <Menu.Target>
@@ -18,14 +20,14 @@ const UserActionsMenu = () => {
         <Menu.Item
           leftSection={<TablerIcon name="user" size={16} />}
           component={Link}
-          to="/dashboard/settings/profile"
+          to={to('settings/profile')}
         >
           Profile
         </Menu.Item>
         <Menu.Item
           leftSection={<TablerIcon name="settings" size={16} />}
           component={Link}
-          to="/dashboard/settings"
+          to={to('settings')}
         >
           Settings
         </Menu.Item>

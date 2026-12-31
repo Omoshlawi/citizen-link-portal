@@ -10,3 +10,16 @@ export const parseRoles = (role: string) =>
     .split(',')
     .map((slug) => slug.trim())
     .filter(Boolean);
+
+/** The dashboard of one organization, or a page in it. */
+export const organizationPath = (slug: string, page = '') =>
+  page ? `/organization/${slug}/${page}` : `/organization/${slug}`;
+
+/**
+ * Where switching to another organization leads: the same section, such as its cases. A single
+ * record belongs to the organization being left, so only the section is kept.
+ */
+export const samePageIn = (slug: string, from: string | null) => {
+  const section = from?.match(/^\/organization\/[^/?#]+\/([^/?#]+)/)?.[1];
+  return organizationPath(slug, section);
+};

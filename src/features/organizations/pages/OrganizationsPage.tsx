@@ -1,12 +1,23 @@
 import React, { useMemo } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
-import { ActionIcon, Badge, Checkbox, Menu, Select, Stack, Text, TextInput } from '@mantine/core';
+import { Link } from 'react-router-dom';
+import {
+  ActionIcon,
+  Anchor,
+  Badge,
+  Checkbox,
+  Menu,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+} from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { showNotification } from '@mantine/notifications';
 import { DashboardPageHeader, StateFullDataTable, TablerIcon } from '@/components';
 import { useMyPermissions } from '@/features/admin/hooks/useRoleRecords';
 import { useMemberships } from '@/features/organization-context/hooks';
-import { parseRoles } from '@/features/organization-context/utils';
+import { organizationPath, parseRoles } from '@/features/organization-context/utils';
 import { useTableUrlFilters } from '@/hooks/useTableUrlFilters';
 import { handleApiErrors } from '@/lib/api';
 import { useOrganizationCategories, useOrganizations, useOrganizationsApi } from '../hooks';
@@ -139,7 +150,19 @@ const OrganizationsPage: React.FC = () => {
         .map(({ organizationId }) => organizationId)
     );
     return [
-      { header: 'Name', accessorKey: 'name' },
+      {
+        header: 'Name',
+        accessorKey: 'name',
+        // Only the people who belong to it have a dashboard there
+        cell: ({ row: { original } }) =>
+          memberships.some(({ organizationId }) => organizationId === original.id) ? (
+            <Anchor component={Link} to={organizationPath(original.slug)} size="sm">
+              {original.name}
+            </Anchor>
+          ) : (
+            original.name
+          ),
+      },
       {
         header: 'Category',
         id: 'category',

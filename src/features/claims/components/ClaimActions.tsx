@@ -1,7 +1,7 @@
 import { FC } from 'react';
-import { Button, Group, Menu, Text } from '@mantine/core';
-import { openConfirmModal } from '@mantine/modals';
-import { launchWorkspace, SystemAuthorized, TablerIcon } from '@/components';
+import { Button, Group, Menu } from '@mantine/core';
+import { launchWorkspace, TablerIcon } from '@/components';
+import { useDashboardPermissions } from '@/features/dashboard/navigation/useDashboard';
 import {
   RejectClaimForm,
   RejectReviewForm,
@@ -9,16 +9,14 @@ import {
   VerifyClaimForm,
   VerifyReviewForm,
 } from '../forms';
-import { useInvoice } from '../hooks/use-invoice';
 import { Claim, ClaimStatus } from '../types';
-import { downloadInvoicePdf } from '../utils/downloadInvoicePdf';
 
 type ClaimActionsProps = {
   claim: Claim;
 };
 
 const ClaimActions: FC<ClaimActionsProps> = ({ claim }) => {
-  const { invoice } = useInvoice(claim.id);
+  const { may } = useDashboardPermissions();
 
   const handleReject = () => {
     const dismiss = launchWorkspace(<RejectClaimForm claim={claim} onClose={() => dismiss()} />, {
@@ -28,29 +26,6 @@ const ClaimActions: FC<ClaimActionsProps> = ({ claim }) => {
   const handleVerify = () => {
     const dismiss = launchWorkspace(<VerifyClaimForm claim={claim} onClose={() => dismiss()} />, {
       title: 'Verify Claim',
-    });
-  };
-  const handleDelete = () => {
-    openConfirmModal({
-      title: 'Confirm Delete',
-      children: (
-        <Text size="sm">
-          This action will permanently delete the claim. Are you sure you want to proceed?
-        </Text>
-      ),
-      labels: {
-        confirm: 'Delete',
-        cancel: 'Cancel',
-      },
-      confirmProps: {
-        color: 'red',
-      },
-      cancelProps: {
-        variant: 'outline',
-      },
-      onConfirm: () => {
-        // Hit delete endpoint
-      },
     });
   };
   const handleReview = () => {
@@ -70,6 +45,15 @@ const ClaimActions: FC<ClaimActionsProps> = ({ claim }) => {
   };
   const verifyableStatuses: ClaimStatus[] = [ClaimStatus.PENDING, ClaimStatus.REJECTED];
   const rejectableStatuses: ClaimStatus[] = [ClaimStatus.PENDING, ClaimStatus.VERIFIED];
+  const disputeStatuses: ClaimStatus[] = [ClaimStatus.DISPUTED, ClaimStatus.UNDER_REVIEW];
+
+  const hasActions =
+    (verifyableStatuses.includes(claim.status) && may('claim', 'verify')) ||
+    (rejectableStatuses.includes(claim.status) && may('claim', 'reject')) ||
+    (disputeStatuses.includes(claim.status) && may('claim', 'review-dispute'));
+  if (!hasActions) {
+    return null;
+  }
 
   return (
     <Group gap="xs" wrap="nowrap">
@@ -92,100 +76,50 @@ const ClaimActions: FC<ClaimActionsProps> = ({ claim }) => {
         <Menu.Dropdown>
           <Menu.Label>Actions</Menu.Label>
           <Menu.Divider />
-          {claim.status === ClaimStatus.DISPUTED && (
-            <SystemAuthorized
-              permissions={{ claim: ['review-dispute'] }}
-              unauthorizedAction={{ type: 'hide' }}
-            >
-              <Menu.Item
-                leftSection={<TablerIcon name="check" size={14} />}
-                onClick={handleReview}
-                color="green"
-              >
-                Review Dispute
-              </Menu.Item>
-            </SystemAuthorized>
-          )}
-          {claim.status === ClaimStatus.UNDER_REVIEW && (
-            <SystemAuthorized
-              permissions={{ claim: ['review-dispute'] }}
-              unauthorizedAction={{ type: 'hide' }}
-            >
-              <Menu.Item
-                leftSection={<TablerIcon name="check" size={14} />}
-                onClick={handleApproveReviewedClaim}
-                color="green"
-              >
-                Approve
-              </Menu.Item>
-            </SystemAuthorized>
-          )}
-          {claim.status === ClaimStatus.UNDER_REVIEW && (
-            <SystemAuthorized
-              permissions={{ claim: ['review-dispute'] }}
-              unauthorizedAction={{ type: 'hide' }}
-            >
-              <Menu.Item
-                leftSection={<TablerIcon name="x" size={14} />}
-                onClick={handleRejectReviewedClaim}
-                color="red"
-              >
-                Reject
-              </Menu.Item>
-            </SystemAuthorized>
-          )}
-          {verifyableStatuses.includes(claim.status) && (
-            <SystemAuthorized
-              permissions={{ claim: ['verify'] }}
-              unauthorizedAction={{ type: 'hide' }}
-            >
-              <Menu.Item
-                leftSection={<TablerIcon name="check" size={14} />}
-                onClick={handleVerify}
-                color="green"
-              >
-                Verify
-              </Menu.Item>
-            </SystemAuthorized>
-          )}
-          {rejectableStatuses.includes(claim.status) && (
-            <SystemAuthorized
-              permissions={{ claim: ['reject'] }}
-              unauthorizedAction={{ type: 'hide' }}
-            >
-              <Menu.Item
-                leftSection={<TablerIcon name="x" size={14} />}
-                onClick={handleReject}
-                color="red"
-              >
-                Reject
-              </Menu.Item>
-            </SystemAuthorized>
-          )}
-          <SystemAuthorized
-            permissions={{ claim: ['delete'] }}
-            unauthorizedAction={{ type: 'hide' }}
-          >
+          {claim.status === ClaimStatus.DISPUTED && may('claim', 'review-dispute') && (
             <Menu.Item
-              leftSection={<TablerIcon name="trash" size={14} />}
-              color="red"
-              onClick={handleDelete}
+              leftSection={<TablerIcon name="check" size={14} />}
+              onClick={handleReview}
+              color="green"
             >
-              Delete
+              Review Dispute
             </Menu.Item>
-          </SystemAuthorized>
-
-          {claim.status === ClaimStatus.VERIFIED && invoice && (
-            <>
-              <Menu.Divider />
-              <Menu.Label>Invoice</Menu.Label>
-              <Menu.Item
-                leftSection={<TablerIcon name="fileDownload" size={14} />}
-                onClick={() => downloadInvoicePdf(invoice.id, invoice.invoiceNumber)}
-              >
-                Download Invoice
-              </Menu.Item>
-            </>
+          )}
+          {claim.status === ClaimStatus.UNDER_REVIEW && may('claim', 'review-dispute') && (
+            <Menu.Item
+              leftSection={<TablerIcon name="check" size={14} />}
+              onClick={handleApproveReviewedClaim}
+              color="green"
+            >
+              Approve
+            </Menu.Item>
+          )}
+          {claim.status === ClaimStatus.UNDER_REVIEW && may('claim', 'review-dispute') && (
+            <Menu.Item
+              leftSection={<TablerIcon name="x" size={14} />}
+              onClick={handleRejectReviewedClaim}
+              color="red"
+            >
+              Reject
+            </Menu.Item>
+          )}
+          {verifyableStatuses.includes(claim.status) && may('claim', 'verify') && (
+            <Menu.Item
+              leftSection={<TablerIcon name="check" size={14} />}
+              onClick={handleVerify}
+              color="green"
+            >
+              Verify
+            </Menu.Item>
+          )}
+          {rejectableStatuses.includes(claim.status) && may('claim', 'reject') && (
+            <Menu.Item
+              leftSection={<TablerIcon name="x" size={14} />}
+              onClick={handleReject}
+              color="red"
+            >
+              Reject
+            </Menu.Item>
           )}
         </Menu.Dropdown>
       </Menu>

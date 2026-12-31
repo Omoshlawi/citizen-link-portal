@@ -111,6 +111,7 @@ export interface CustodyHistoryEntry extends OperationSummary {
 /** A document an operation can be started on, or one held here. */
 export interface CustodyDocument {
   foundCaseId: string;
+  caseId: string;
   caseNumber: string;
   documentType: string | null;
   /** Who holds it, or who sent it when it is on the way. */

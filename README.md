@@ -41,7 +41,7 @@ yarn storybook:build  # Build Storybook
 
 ## Features
 
-**Cases** — Lost/found document case management, for platform staff.
+**Cases** — The found documents an organization holds. Claims and matches are the ones on those documents.
 
 **Claims** — Claim verification and review workflow.
 
@@ -53,7 +53,7 @@ yarn storybook:build  # Build Storybook
 
 **Handovers** (`src/features/exchange/`) — Counter work: find a document by number, send and enter handover codes, delivery labels, walk-ins, and who is due.
 
-**Organization Context** (`src/features/organization-context/`) — Staff who belong to several organizations choose one at `/select-organization` after signing in. Platform staff who belong to none go straight to the dashboard.
+**Organization Context** (`src/features/organization-context/`) — There are two dashboards: `/dashboard` for running the platform and `/organization/:slug` for the documents of one organization. Signing in leads to the right one through `/start`; staff who belong to several organizations choose at `/select-organization`.
 
 **Admin** (`src/features/admin/`) — Document types, IAM (roles/permissions), system settings, transition reasons.
 

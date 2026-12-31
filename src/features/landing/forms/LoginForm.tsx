@@ -45,7 +45,7 @@ const LoginForm = () => {
       if (callbackUrl) {
         navigate(callbackUrl, { replace: true });
       } else {
-        navigate('/dashboard');
+        navigate('/start');
       }
     } catch (error) {
       const e = handleApiErrors<LoginFormData>(error);
@@ -69,7 +69,7 @@ const LoginForm = () => {
       if (callbackUrl) {
         navigate(callbackUrl, { replace: true });
       } else {
-        navigate('/dashboard');
+        navigate('/start');
       }
     }
   }, [data, navigate]);

@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { Button, Stack } from '@mantine/core';
 import { DashboardPageHeader, RouteTab, RouteTabs, TablerIcon } from '@/components';
+import { useDashboard } from '@/features/dashboard/navigation/useDashboard';
 import {
   useActiveOrganization,
   useOrganizationPermissions,
@@ -10,6 +11,7 @@ import { launchInvite } from '../../utils/launchForms';
 /** Layout route for running the active organization: its people, their roles and its details. */
 const MyOrganizationPage = () => {
   const { organization } = useActiveOrganization();
+  const { to } = useDashboard();
   const { may } = useOrganizationPermissions();
   const mayInvite = may('invitation', 'create');
 
@@ -40,7 +42,7 @@ const MyOrganizationPage = () => {
         }
       />
       <RouteTabs
-        basePath="/dashboard/organization"
+        basePath={to('people')}
         tabs={tabs.filter((tab): tab is RouteTab => Boolean(tab))}
       />
       <Outlet />

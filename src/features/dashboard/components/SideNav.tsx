@@ -2,77 +2,12 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { AppShell, Avatar, Box, NavLink, ScrollArea, Stack, Text } from '@mantine/core';
 import { modals } from '@mantine/modals';
-import { TablerIcon, TablerIconName } from '@/components/TablerIcon';
+import { TablerIcon } from '@/components/TablerIcon';
+import { useMyPermissions } from '@/features/admin/hooks/useRoleRecords';
 import { authClient } from '@/lib/api';
 import { getNameInitials } from '@/lib/utils';
-import { usePagePermissions } from '../navigation';
-
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-type NavItem = {
-  icon: TablerIconName;
-  label: string;
-  href: string;
-};
-
-type NavGroup = {
-  type: 'group';
-  label: string;
-  items: NavItem[];
-};
-
-type NavStandalone = {
-  type: 'item';
-} & NavItem;
-
-type NavEntry = NavStandalone | NavGroup;
-
-// ─── Navigation config ───────────────────────────────────────────────────────
-
-const navConfig: NavEntry[] = [
-  { type: 'item', icon: 'gauge', label: 'Dashboard', href: '' },
-  {
-    type: 'group',
-    label: 'Case Management',
-    items: [
-      { icon: 'files', label: 'Cases', href: 'cases' },
-      { icon: 'filterQuestion', label: 'Claims', href: 'claims' },
-      { icon: 'exchange', label: 'Matches', href: 'matches' },
-      { icon: 'history', label: 'Status Transitions', href: 'status-transitions' },
-      { icon: 'messageReport', label: 'Chat Reports', href: 'chat-reports' },
-    ],
-  },
-  {
-    type: 'group',
-    label: 'Our Organization',
-    items: [
-      { icon: 'arrowsExchange', label: 'Handovers', href: 'handovers' },
-      { icon: 'buildingWarehouse', label: 'Custody', href: 'custody' },
-      { icon: 'usersGroup', label: 'People & Details', href: 'organization' },
-    ],
-  },
-  {
-    type: 'group',
-    label: 'Configuration',
-    items: [
-      { icon: 'building', label: 'Organizations', href: 'organizations' },
-      { icon: 'settingsAutomation', label: 'Operation Types', href: 'document-operation-types' },
-      { icon: 'idBadge2', label: 'Document Types', href: 'document-types' },
-      { icon: 'messageQuestion', label: 'Transition Reasons', href: 'status-transition-reasons' },
-      { icon: 'template', label: 'Templates', href: 'templates' },
-      { icon: 'shieldLock', label: 'Access Control', href: 'iam' },
-      { icon: 'adjustments', label: 'System Settings', href: 'system-settings' },
-      { icon: 'mapPin', label: 'Address Management', href: 'address-management' },
-    ],
-  },
-  { type: 'item', icon: 'settings', label: 'Settings', href: 'settings' },
-];
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function resolveHref(href: string) {
-  return href === '' ? '/dashboard' : `/dashboard/${href}`;
-}
+import { hasAnyPermission, PLATFORM_STAFF, useDashboard, usePagePermissions } from '../navigation';
+import { NavEntry, NavItem, ORGANIZATION_NAV, PLATFORM_NAV } from './navConfig';
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -82,21 +17,25 @@ const SideNav: React.FC<SideNavProps> = ({ onClose }) => {
   const location = useLocation();
   const { data: session } = authClient.useSession();
   const user = session?.user;
+  const { inOrganization, to } = useDashboard();
   const { canAccess } = usePagePermissions();
+  const { permissions } = useMyPermissions();
 
   // Gated pages stay hidden until permissions load, so forbidden links never flash.
-  const visibleNav = navConfig.flatMap<NavEntry>((entry) => {
-    if (entry.type === 'item') {
-      return canAccess(entry.href) ? [entry] : [];
+  const visibleNav = (inOrganization ? ORGANIZATION_NAV : PLATFORM_NAV).flatMap<NavEntry>(
+    (entry) => {
+      if (entry.type === 'item') {
+        return canAccess(entry.href) ? [entry] : [];
+      }
+      const items = entry.items.filter((item) => canAccess(item.href));
+      return items.length > 0 ? [{ ...entry, items }] : [];
     }
-    const items = entry.items.filter((item) => canAccess(item.href));
-    return items.length > 0 ? [{ ...entry, items }] : [];
-  });
+  );
 
   function isActive(href: string) {
-    const path = resolveHref(href);
+    const path = to(href);
     return href === ''
-      ? location.pathname === '/dashboard'
+      ? location.pathname === path
       : location.pathname === path || location.pathname.startsWith(`${path}/`);
   }
 
@@ -106,7 +45,7 @@ const SideNav: React.FC<SideNavProps> = ({ onClose }) => {
       <NavLink
         key={item.href}
         component={Link}
-        to={resolveHref(item.href)}
+        to={to(item.href)}
         active={active}
         label={item.label}
         color="civicBlue"
@@ -197,6 +136,15 @@ const SideNav: React.FC<SideNavProps> = ({ onClose }) => {
 
       {/* ── Sign out ───────────────────────────────────────── */}
       <AppShell.Section px={4} pb="xs">
+        {inOrganization && hasAnyPermission(permissions, PLATFORM_STAFF) && (
+          <NavLink
+            component={Link}
+            to="/dashboard"
+            label="Platform dashboard"
+            leftSection={<TablerIcon name="arrowLeft" size={15} stroke={1.5} />}
+            onClick={onClose}
+          />
+        )}
         <NavLink
           label="Sign out"
           color="red"

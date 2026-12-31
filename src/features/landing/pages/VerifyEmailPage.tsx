@@ -63,7 +63,7 @@ const VerifyEmailPage = () => {
               Your email address has been verified successfully. You can now use the portal.
             </Text>
           </Stack>
-          <Button component={Link} to="/dashboard">
+          <Button component={Link} to="/start">
             Continue
           </Button>
         </>

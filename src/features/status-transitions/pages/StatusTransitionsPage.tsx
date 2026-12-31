@@ -1,16 +1,11 @@
 import { useMemo } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
 import { ColumnDef } from '@tanstack/react-table';
-import { Badge, Group, Select, Stack, Text, TextInput, Anchor, HoverCard } from '@mantine/core';
-import {
-  DashboardPageHeader,
-  StateFullDataTable,
-  TablerIcon,
-  StatusBadge,
-} from '@/components';
+import { useSearchParams } from 'react-router-dom';
+import { Badge, Group, HoverCard, Select, Stack, Text, TextInput } from '@mantine/core';
+import { DashboardPageHeader, StateFullDataTable, StatusBadge, TablerIcon } from '@/components';
+import { useTransitionReasonEntityTypes } from '@/features/admin/hooks/useTransitionReasons';
 import { useTableUrlFilters } from '@/hooks/useTableUrlFilters';
 import { formatDateTime } from '@/lib/utils';
-import { useTransitionReasonEntityTypes } from '@/features/admin/hooks/useTransitionReasons';
 import { useStatusTransitions } from '../hooks';
 import { StatusTransition } from '../types';
 
@@ -52,33 +47,14 @@ const StatusTransitionsPage = () => {
         header: 'Entity',
         id: 'entity',
         cell: ({ row: { original } }) => {
-          let link = '';
-          const type = original.entityType.toLowerCase();
-          
-          if (type.includes('case')) {
-            link = `/dashboard/cases/${original.entityId}`;
-          }
-          if (type === 'claim') {
-            link = `/dashboard/claims/${original.entityId}`;
-          }
-          if (type === 'match') {
-            link = `/dashboard/matches/${original.entityId}`;
-          }
-
           return (
             <Stack gap={0}>
               <Badge size="xs" variant="light" color="gray">
                 {original.entityType.split(/(?=[A-Z])/).join(' ')}
               </Badge>
-              {link ? (
-                <Anchor component={Link} to={link} size="sm" ff="monospace">
-                  {original.entityId.substring(0, 8)}...
-                </Anchor>
-              ) : (
-                <Text size="sm" ff="monospace">
-                  {original.entityId.substring(0, 8)}...
-                </Text>
-              )}
+              <Text size="sm" ff="monospace">
+                {original.entityId.substring(0, 8)}...
+              </Text>
             </Stack>
           );
         },
@@ -88,7 +64,7 @@ const StatusTransitionsPage = () => {
         id: 'transition',
         cell: ({ row: { original } }) => (
           <Group gap={4}>
-             <StatusBadge status={original.fromStatus} />
+            <StatusBadge status={original.fromStatus} />
             <TablerIcon name="arrowRight" size={10} />
             <StatusBadge status={original.toStatus} />
           </Group>
@@ -99,8 +75,12 @@ const StatusTransitionsPage = () => {
         accessorKey: 'changedBy.name',
         cell: ({ row: { original } }) => (
           <Stack gap={0}>
-             <Text size="sm" fw={500}>{original.changedBy?.name || 'System'}</Text>
-             <Text size="xs" c="dimmed">{original.changedBy?.email}</Text>
+            <Text size="sm" fw={500}>
+              {original.changedBy?.name || 'System'}
+            </Text>
+            <Text size="xs" c="dimmed">
+              {original.changedBy?.email}
+            </Text>
           </Stack>
         ),
       },
@@ -110,23 +90,27 @@ const StatusTransitionsPage = () => {
         cell: ({ row: { original } }) => (
           <Stack gap={2}>
             {original.reason && (
-               <Text size="sm" fw={600}>
-                 {original.reason.label}
-               </Text>
+              <Text size="sm" fw={600}>
+                {original.reason.label}
+              </Text>
             )}
             {original.comment && (
-               <HoverCard width={280} shadow="md">
-                 <HoverCard.Target>
-                    <Text size="xs" lineClamp={1} style={{ cursor: 'help' }}>
-                      {original.comment}
-                    </Text>
-                 </HoverCard.Target>
-                 <HoverCard.Dropdown>
-                   <Text size="xs">{original.comment}</Text>
-                 </HoverCard.Dropdown>
-               </HoverCard>
+              <HoverCard width={280} shadow="md">
+                <HoverCard.Target>
+                  <Text size="xs" lineClamp={1} style={{ cursor: 'help' }}>
+                    {original.comment}
+                  </Text>
+                </HoverCard.Target>
+                <HoverCard.Dropdown>
+                  <Text size="xs">{original.comment}</Text>
+                </HoverCard.Dropdown>
+              </HoverCard>
             )}
-            {!original.reason && !original.comment && <Text size="xs" c="dimmed">—</Text>}
+            {!original.reason && !original.comment && (
+              <Text size="xs" c="dimmed">
+                —
+              </Text>
+            )}
           </Stack>
         ),
       },
@@ -168,10 +152,10 @@ const StatusTransitionsPage = () => {
               placeholder="Entity Type"
               data={[
                 { label: 'All Entities', value: '' },
-                ...entityTypes.map(type => ({
-                    label: type.split(/(?=[A-Z])/).join(' '),
-                    value: type
-                }))
+                ...entityTypes.map((type) => ({
+                  label: type.split(/(?=[A-Z])/).join(' '),
+                  value: type,
+                })),
               ]}
               value={entityType}
               onChange={(v) => setFilter('entityType', v)}

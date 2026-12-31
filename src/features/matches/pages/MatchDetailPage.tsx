@@ -1,6 +1,7 @@
 import { Outlet, useOutletContext, useParams } from 'react-router-dom';
 import { Stack } from '@mantine/core';
 import { ErrorState, RouteTab, RouteTabs } from '@/components';
+import { useDashboard } from '@/features/dashboard/navigation/useDashboard';
 import { MatchDetailHeader, MatchScoreBreakdown } from '../components';
 import { useMatch } from '../hooks';
 import { Match } from '../types';
@@ -17,8 +18,9 @@ const TABS: RouteTab[] = [
   { value: 'images', label: 'Document Images', icon: 'photo' },
 ];
 
-/** Layout route: each tab is a child path under `/dashboard/matches/:matchId`. */
+/** Layout route: each tab is a child path under `matches/:matchId`. */
 const MatchDetailPage = () => {
+  const { to } = useDashboard();
   const { matchId } = useParams<{ matchId: string }>();
   const { match, isLoading, error } = useMatch(matchId);
 
@@ -36,7 +38,7 @@ const MatchDetailPage = () => {
       <MatchScoreBreakdown match={match} />
 
       <Stack gap="md">
-        <RouteTabs basePath={`/dashboard/matches/${matchId}`} tabs={TABS} iconSize={16} />
+        <RouteTabs basePath={to(`matches/${matchId}`)} tabs={TABS} iconSize={16} />
         <Outlet context={{ match } satisfies MatchDetailContext} />
       </Stack>
     </Stack>

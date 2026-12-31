@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
+import { useOrganizationQuery } from '@/features/organization-context/hooks/useOrganizationQuery';
 import { StatusTransitionReasonFormData } from '@/features/status-transitions/types';
-import { useListScope } from '@/hooks/useListScope';
 import { apiFetch, APIFetchResponse, constructUrl, mutate, PaginatedData, useApi } from '@/lib/api';
 import {
   CaseDocumentFormData,
@@ -8,13 +8,12 @@ import {
   DocumentImage,
   ExtractionStatus,
   FoundDocumentCaseFormData,
-  LostDocumentCaseFormData,
   WalkInFormData,
 } from '../types';
 
 export const useDocumentCases = (params: Record<string, any> = {}) => {
-  const { params: scope, ready } = useListScope('cases');
-  const url = constructUrl(`/documents/cases`, { ...scope, ...params });
+  const { params: organization, ready } = useOrganizationQuery();
+  const url = constructUrl(`/documents/cases`, { ...organization, ...params });
   const { data, error, mutate, isLoading } = useApi<APIFetchResponse<PaginatedData<DocumentCase>>>(
     ready ? url : null
   );
@@ -29,11 +28,13 @@ export const useDocumentCases = (params: Record<string, any> = {}) => {
   };
 };
 export const useDocumentCase = (reportId?: string) => {
+  const { params: organization, ready } = useOrganizationQuery();
   const url = constructUrl(`/documents/cases/${reportId}`, {
+    ...organization,
     v: 'custom:include(foundDocumentCase:include(currentOrganization,intakeOrganization),lostDocumentCase,document:include(type, images),document:include(additionalFields),extractions)',
   });
   const { data, error, mutate, isLoading } = useApi<APIFetchResponse<DocumentCase>>(
-    reportId ? url : null,
+    reportId && ready ? url : null,
     undefined,
     {
       refreshInterval: (latest) => {
@@ -63,8 +64,9 @@ export interface CaseTimelineEvent {
 }
 
 export const useDocumentCaseTimeline = (caseId?: string) => {
+  const { params: organization, ready } = useOrganizationQuery();
   const { data, error, isLoading } = useApi<APIFetchResponse<{ events: CaseTimelineEvent[] }>>(
-    caseId ? `/documents/cases/${caseId}/timeline` : null
+    caseId && ready ? constructUrl(`/documents/cases/${caseId}/timeline`, organization) : null
   );
   return {
     events: data?.data?.events ?? [],
@@ -107,34 +109,6 @@ export const updateFoundDocumentCase = async (
   return foundDocumentCase.data;
 };
 
-export const createLostDocumentCase = async (payload: LostDocumentCaseFormData) => {
-  const lostDocumentCase = await apiFetch<DocumentCase>('/documents/cases/lost', {
-    method: 'POST',
-    data: {
-      ...payload,
-      eventDate: payload?.eventDate ? dayjs(payload?.eventDate).format('YYYY-MM-DD') : undefined,
-      dateOfBirth: payload?.dateOfBirth
-        ? dayjs(payload?.dateOfBirth).format('YYYY-MM-DD')
-        : undefined,
-      issuanceDate: payload?.issuanceDate
-        ? dayjs(payload?.issuanceDate).format('YYYY-MM-DD')
-        : undefined,
-      expiryDate: payload?.expiryDate ? dayjs(payload?.expiryDate).format('YYYY-MM-DD') : undefined,
-    },
-  });
-  mutate('/documents/cases');
-  return lostDocumentCase.data;
-};
-
-export const updateLostDocumentCase = async (caseId: string, payload: LostDocumentCaseFormData) => {
-  const lostDocumentCase = await apiFetch<DocumentCase>(`/documents/cases/${caseId}`, {
-    method: 'PATCH',
-    data: { ...payload, eventDate: dayjs(payload?.eventDate).format('YYYY-MM-DD') },
-  });
-  mutate('/documents/cases');
-  return lostDocumentCase.data;
-};
-
 export const deleteDocumentCase = async (caseId: string, purge: boolean = false) => {
   const documentCase = await apiFetch<DocumentCase>(`/documents/cases/${caseId}`, {
     method: 'DELETE',
@@ -152,33 +126,6 @@ export const restoreDocumentCase = async (caseId: string) => {
   return documentCase.data;
 };
 
-export const updateCaseDocument = async (
-  caseId: string,
-  documentId: string,
-  payload: CaseDocumentFormData
-) => {
-  const documentCase = await apiFetch<DocumentCase>(
-    `/documents/cases/${caseId}/documents/${documentId}`,
-    {
-      method: 'PATCH',
-      data: {
-        ...payload,
-        dateOfBirth: payload?.dateOfBirth
-          ? dayjs(payload?.dateOfBirth).format('YYYY-MM-DD')
-          : undefined,
-        issuanceDate: payload?.issuanceDate
-          ? dayjs(payload?.issuanceDate).format('YYYY-MM-DD')
-          : undefined,
-        expiryDate: payload?.expiryDate
-          ? dayjs(payload?.expiryDate).format('YYYY-MM-DD')
-          : undefined,
-      },
-    }
-  );
-  mutate('/documents/cases');
-  return documentCase.data;
-};
-
 const uploadDocumentImage = async (
   caseId: string,
   documentId: string,
@@ -192,63 +139,6 @@ const uploadDocumentImage = async (
   return images.data.images ?? [];
 };
 
-const updateDocumentCase = async (caseId: string, payload: Partial<FoundDocumentCaseFormData>) => {
-  const documentCase = await apiFetch<DocumentCase>(`/documents/cases/${caseId}`, {
-    method: 'PATCH',
-    data: payload,
-  });
-  mutate('/documents/cases');
-  return documentCase.data;
-};
-
-const verifyfoundDocumentCase = async (
-  foundCaseId: string,
-  data: StatusTransitionReasonFormData
-) => {
-  const documentCase = await apiFetch<DocumentCase>(
-    `/documents/cases/found/${foundCaseId}/verify`,
-    {
-      method: 'POST',
-      data,
-    }
-  );
-  mutate('/documents/cases');
-  return documentCase.data;
-};
-
-const rejectFoundDocumentCase = async (
-  foundCaseId: string,
-  data: StatusTransitionReasonFormData
-) => {
-  const documentCase = await apiFetch<DocumentCase>(
-    `/documents/cases/found/${foundCaseId}/reject`,
-    {
-      method: 'POST',
-      data,
-    }
-  );
-  mutate('/documents/cases');
-  return documentCase.data;
-};
-
-const resolveExtractionFailure = async (
-  caseId: string,
-  data: { resolutionType: string; resolutionMessage: string }
-) => {
-  await apiFetch(`/documents/cases/${caseId}/extractions/resolve`, {
-    method: 'PATCH',
-    data,
-  });
-  mutate('/documents/cases');
-};
-
-const retryExtraction = async (caseId: string) => {
-  await apiFetch(`/documents/cases/${caseId}/extractions/retry`, {
-    method: 'POST',
-  });
-  mutate('/documents/cases');
-};
-
 const anonymizeCase = async (caseId: string) => {
   const result = await apiFetch<DocumentCase>(`/documents/cases/${caseId}/anonymize`, {
     method: 'POST',
@@ -258,11 +148,104 @@ const anonymizeCase = async (caseId: string) => {
 };
 
 export const useDocumentCaseApi = () => {
+  const { params } = useOrganizationQuery();
+
+  const updateCaseDocument = async (
+    caseId: string,
+    documentId: string,
+    payload: CaseDocumentFormData
+  ) => {
+    const documentCase = await apiFetch<DocumentCase>(
+      `/documents/cases/${caseId}/documents/${documentId}`,
+      {
+        method: 'PATCH',
+        params,
+        data: {
+          ...payload,
+          dateOfBirth: payload?.dateOfBirth
+            ? dayjs(payload?.dateOfBirth).format('YYYY-MM-DD')
+            : undefined,
+          issuanceDate: payload?.issuanceDate
+            ? dayjs(payload?.issuanceDate).format('YYYY-MM-DD')
+            : undefined,
+          expiryDate: payload?.expiryDate
+            ? dayjs(payload?.expiryDate).format('YYYY-MM-DD')
+            : undefined,
+        },
+      }
+    );
+    mutate('/documents/cases');
+    return documentCase.data;
+  };
+
+  const updateDocumentCase = async (
+    caseId: string,
+    payload: Partial<FoundDocumentCaseFormData>
+  ) => {
+    const documentCase = await apiFetch<DocumentCase>(`/documents/cases/${caseId}`, {
+      method: 'PATCH',
+      params,
+      data: payload,
+    });
+    mutate('/documents/cases');
+    return documentCase.data;
+  };
+
+  const verifyfoundDocumentCase = async (
+    foundCaseId: string,
+    data: StatusTransitionReasonFormData
+  ) => {
+    const documentCase = await apiFetch<DocumentCase>(
+      `/documents/cases/found/${foundCaseId}/verify`,
+      {
+        method: 'POST',
+        params,
+        data,
+      }
+    );
+    mutate('/documents/cases');
+    return documentCase.data;
+  };
+
+  const rejectFoundDocumentCase = async (
+    foundCaseId: string,
+    data: StatusTransitionReasonFormData
+  ) => {
+    const documentCase = await apiFetch<DocumentCase>(
+      `/documents/cases/found/${foundCaseId}/reject`,
+      {
+        method: 'POST',
+        params,
+        data,
+      }
+    );
+    mutate('/documents/cases');
+    return documentCase.data;
+  };
+
+  const resolveExtractionFailure = async (
+    caseId: string,
+    data: { resolutionType: string; resolutionMessage: string }
+  ) => {
+    await apiFetch(`/documents/cases/${caseId}/extractions/resolve`, {
+      method: 'PATCH',
+      params,
+      data,
+    });
+    mutate('/documents/cases');
+  };
+
+  const retryExtraction = async (caseId: string) => {
+    await apiFetch(`/documents/cases/${caseId}/extractions/retry`, {
+      method: 'POST',
+      params,
+    });
+    mutate('/documents/cases');
+  };
+
   return {
     createFoundDocumentCase,
     updateFoundDocumentCase,
-    createLostDocumentCase,
-    updateLostDocumentCase,
     deleteDocumentCase,
     restoreDocumentCase,
     uploadDocumentImage,

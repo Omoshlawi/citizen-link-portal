@@ -1,7 +1,7 @@
 import React from 'react';
 import { Badge, Button, Grid, Group, Stack, Text } from '@mantine/core';
 import { launchWorkspace, SectionTitle, StatusBadge, TablerIcon } from '@/components';
-import { useUserHasSystemAccess } from '@/hooks/useSystemAccess';
+import { useDashboardPermissions } from '@/features/dashboard/navigation/useDashboard';
 import RejectFoundDocumentCaseForm from '../forms/RejectFoundDocumentCaseForm';
 import VerifyFoundDocumentCaseForm from '../forms/VerifyFoundDocumentCaseForm';
 import {
@@ -32,8 +32,9 @@ const ReportDetails: React.FC<ReportDetailsProps> = ({
   foundDocumentCase,
   documentCase,
 }) => {
-  const { hasAccess: canVerify } = useUserHasSystemAccess({ documentCase: ['verify'] });
-  const { hasAccess: canReject } = useUserHasSystemAccess({ documentCase: ['reject'] });
+  const { may } = useDashboardPermissions();
+  const canVerify = may('documentCase', 'verify');
+  const canReject = may('documentCase', 'reject');
 
   const isLostReport = !!lostDocumentCase;
   const isFoundReport = !!foundDocumentCase;

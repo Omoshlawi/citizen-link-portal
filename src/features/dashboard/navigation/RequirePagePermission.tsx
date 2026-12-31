@@ -4,7 +4,7 @@ import { TablerIcon } from '@/components';
 import { usePagePermissions } from './usePagePermissions';
 
 type RequirePagePermissionProps = {
-  /** Path segment under `/dashboard`, as keyed in `PAGE_PERMISSIONS`. */
+  /** Path segment, as keyed in `PLATFORM_PAGES` or `ORGANIZATION_PAGES`. */
   page: string;
   children: ReactNode;
 };

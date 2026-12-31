@@ -4,6 +4,8 @@ import { ActionIcon, Anchor, Badge, Group, Table, Text } from '@mantine/core';
 import { openConfirmModal } from '@mantine/modals';
 import { showNotification } from '@mantine/notifications';
 import { TablerIcon } from '@/components';
+import { CustodyStatus } from '@/features/cases/types';
+import { useDashboard } from '@/features/dashboard/navigation/useDashboard';
 import { usePagePermissions } from '@/features/dashboard/navigation/usePagePermissions';
 import { handleApiErrors } from '@/lib/api';
 import { removeOperationItem, skipOperationItem } from '../hooks/useCustody';
@@ -30,6 +32,7 @@ const ExpandedOperationItem: FC<ExpandedOperationItemProps> = ({
   canRemove,
   canSkip,
 }) => {
+  const { to } = useDashboard();
   const { canAccess } = usePagePermissions();
   const { id: caseId, caseNumber, document } = item.foundCase.case;
   const isPending = item.status === DocumentOperationItemStatus.PENDING;
@@ -61,9 +64,9 @@ const ExpandedOperationItem: FC<ExpandedOperationItemProps> = ({
   return (
     <Table.Tr>
       <Table.Td>
-        {/* Case pages belong to platform staff */}
-        {canAccess('cases') ? (
-          <Anchor component={Link} to={`/dashboard/cases/${caseId}/custody`} size="sm">
+        {/* Once it has left, its case is no longer this organization's to open */}
+        {canAccess('cases') && item.foundCase.custodyStatus === CustodyStatus.IN_CUSTODY ? (
+          <Anchor component={Link} to={to(`cases/${caseId}/custody`)} size="sm">
             {caseNumber}
           </Anchor>
         ) : (

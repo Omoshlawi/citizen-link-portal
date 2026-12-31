@@ -1,29 +1,31 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { Box, Divider, Grid, NavLink, Stack, Text, Title } from '@mantine/core';
 import { DashboardPageHeader, TablerIcon } from '@/components';
+import { useDashboard } from '@/features/dashboard/navigation/useDashboard';
 
-/** Layout route: each section is a child path under `/dashboard/settings`. */
+/** Layout route: each section is a child path under `settings` in either dashboard. */
 const SettingsPage = () => {
   const location = useLocation();
+  const { to } = useDashboard();
 
   const navItems = [
     {
       value: 'profile',
       label: 'Profile',
       icon: 'user',
-      href: '/dashboard/settings/profile',
+      href: to('settings/profile'),
     },
     {
       value: 'password',
       label: 'Password',
       icon: 'key',
-      href: '/dashboard/settings/change-password',
+      href: to('settings/change-password'),
     },
     {
       value: 'security',
       label: 'Two-Factor Auth',
       icon: 'shieldLock',
-      href: '/dashboard/settings/two-factor',
+      href: to('settings/two-factor'),
     },
   ] as const;
 

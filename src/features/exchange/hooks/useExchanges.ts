@@ -1,5 +1,5 @@
 import useSWR from 'swr';
-import { useListScope } from '@/hooks/useListScope';
+import { useOrganizationQuery } from '@/features/organization-context/hooks/useOrganizationQuery';
 import {
   apiFetch,
   APIFetchResponse,
@@ -22,11 +22,11 @@ import {
 } from '../types';
 
 export const useActiveExchange = (foundCaseId?: string) => {
-  const { params: scope, ready } = useListScope('exchanges');
+  const { params: organization, ready } = useOrganizationQuery();
   const url =
     foundCaseId && ready
       ? constructUrl('/exchange', {
-          ...scope,
+          ...organization,
           active: true,
           direction: ExchangeDirection.INBOUND,
           foundCaseId,
@@ -78,11 +78,11 @@ export const useActiveExchange = (foundCaseId?: string) => {
 };
 
 export const useDocumentExchanges = (foundCaseId?: string) => {
-  const { params: scope, ready } = useListScope('exchanges');
+  const { params: organization, ready } = useOrganizationQuery();
   const url =
     foundCaseId && ready
       ? constructUrl('/exchange', {
-          ...scope,
+          ...organization,
           foundCaseId,
           orderBy: '-createdAt',
           limit: 50,

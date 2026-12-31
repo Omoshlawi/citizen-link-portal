@@ -3,6 +3,9 @@ import { useSWRConfig } from 'swr';
 import { authClient } from '@/lib/api';
 import { useMemberships } from './useMemberships';
 
+/** Stays the same whichever organization they work in. */
+const ABOUT_THE_PERSON = ['/extended/auth/memberships', '/roles/my-permissions', '/settings'];
+
 /** The organization the session is working in. Null when none, or when they no longer belong. */
 export const useActiveOrganization = () => {
   const { data: session, isPending, refetch } = authClient.useSession();
@@ -19,8 +22,11 @@ export const useActiveOrganization = () => {
         throw new Error(failure.message ?? 'Could not switch organization');
       }
       await refetch();
-      // Everything on screen may belong to the previous organization
-      await mutate(() => true);
+      // Forget what was loaded for the previous organization, so none of it shows in this one
+      await mutate(
+        (key) => typeof key === 'string' && !ABOUT_THE_PERSON.some((url) => key.startsWith(url)),
+        undefined
+      );
     },
     [refetch, mutate]
   );

@@ -1,19 +1,9 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import {
-  Box,
-  Button,
-  Group,
-  Loader,
-  PinInput,
-  Stack,
-  Text,
-  ThemeIcon,
-  Title,
-} from '@mantine/core';
+import { Box, Button, Group, Loader, PinInput, Stack, Text, ThemeIcon, Title } from '@mantine/core';
 import { showNotification } from '@mantine/notifications';
-import { authClient } from '@/lib/api';
 import { TablerIcon } from '@/components';
+import { authClient } from '@/lib/api';
 
 const TwoFactorVerifyPage = () => {
   const navigate = useNavigate();
@@ -25,7 +15,9 @@ const TwoFactorVerifyPage = () => {
   const [isVerifying, setIsVerifying] = useState(false);
 
   const handleVerify = async (value: string) => {
-    if (value.length !== 6) { return; }
+    if (value.length !== 6) {
+      return;
+    }
     setIsVerifying(true);
     setError('');
     try {
@@ -41,7 +33,7 @@ const TwoFactorVerifyPage = () => {
         color: 'green',
         position: 'top-right',
       });
-      navigate(callbackUrl ?? '/dashboard', { replace: true });
+      navigate(callbackUrl ?? '/start', { replace: true });
     } catch (err: any) {
       setError(err?.message ?? 'Invalid code. Please try again.');
       setCode('');
@@ -98,7 +90,9 @@ const TwoFactorVerifyPage = () => {
             size="md"
             loading={isVerifying}
             disabled={code.length !== 6}
-            onClick={() => { handleVerify(code); }}
+            onClick={() => {
+              handleVerify(code);
+            }}
             leftSection={!isVerifying && <TablerIcon name="shieldCheck" size={16} stroke={2} />}
           >
             Verify & Sign In
@@ -114,7 +108,9 @@ const TwoFactorVerifyPage = () => {
             size="sm"
             c="civicBlue"
             style={{ cursor: 'pointer' }}
-            onClick={() => { navigate('/login'); }}
+            onClick={() => {
+              navigate('/login');
+            }}
           >
             Back to login
           </Text>

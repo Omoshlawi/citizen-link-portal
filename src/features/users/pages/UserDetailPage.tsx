@@ -1,12 +1,7 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Group, Loader, Paper, Stack, Tabs, Title } from '@mantine/core';
 import { DashboardPageHeader, TablerIcon } from '@/components';
-import {
-  UserAddresses,
-  UserOverviewTab,
-  UserReportedCases,
-  UserSessionsList,
-} from '../components';
+import { UserOverviewTab, UserSessionsList } from '../components';
 import { useUser } from '../hooks';
 
 const UserDetailPage = () => {
@@ -58,12 +53,6 @@ const UserDetailPage = () => {
           <Tabs.Tab value="sessions" leftSection={<TablerIcon name="devices" size={16} />}>
             Sessions
           </Tabs.Tab>
-          <Tabs.Tab value="cases" leftSection={<TablerIcon name="files" size={16} />}>
-            Reported Cases
-          </Tabs.Tab>
-          <Tabs.Tab value="addresses" leftSection={<TablerIcon name="mapPin" size={16} />}>
-            Addresses
-          </Tabs.Tab>
         </Tabs.List>
 
         <Tabs.Panel value="overview" pt="md">
@@ -75,18 +64,6 @@ const UserDetailPage = () => {
         <Tabs.Panel value="sessions" pt="md">
           <Paper withBorder p="lg">
             <UserSessionsList userId={user.id} />
-          </Paper>
-        </Tabs.Panel>
-
-        <Tabs.Panel value="cases" pt="md">
-          <Paper withBorder p="lg">
-            <UserReportedCases userId={user.id} />
-          </Paper>
-        </Tabs.Panel>
-
-        <Tabs.Panel value="addresses" pt="md">
-          <Paper withBorder p="lg">
-            <UserAddresses userId={user.id} />
           </Paper>
         </Tabs.Panel>
       </Tabs>

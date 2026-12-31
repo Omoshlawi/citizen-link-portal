@@ -1,6 +1,7 @@
 import { Navigate } from 'react-router-dom';
 import { Paper, Stack } from '@mantine/core';
 import { CaseCustodyPanel } from '@/features/custody/components';
+import { useDashboard } from '@/features/dashboard/navigation/useDashboard';
 import {
   AdditionalDetails,
   ContactFooter,
@@ -14,9 +15,10 @@ import {
 import { useCaseDetail } from './DocumentCaseDetail';
 
 /** Sends a deep link to a tab this case doesn't show back to the first tab. */
-const FirstTabRedirect = ({ caseId }: { caseId: string }) => (
-  <Navigate to={`/dashboard/cases/${caseId}/document`} replace />
-);
+const FirstTabRedirect = ({ caseId }: { caseId: string }) => {
+  const { to } = useDashboard();
+  return <Navigate to={to(`cases/${caseId}/document`)} replace />;
+};
 
 export const CaseDocumentTab = () => {
   const { reportData, reportType, status } = useCaseDetail();
@@ -86,8 +88,8 @@ export const CaseAdditionalTab = () => {
 };
 
 export const CaseAiProcessingTab = () => {
-  const { reportData, hasExtractions } = useCaseDetail();
-  if (!hasExtractions) {
+  const { reportData, showProcessing } = useCaseDetail();
+  if (!showProcessing) {
     return <FirstTabRedirect caseId={reportData.id} />;
   }
   return (
@@ -98,8 +100,8 @@ export const CaseAiProcessingTab = () => {
 };
 
 export const CaseExchangesTab = () => {
-  const { reportData, foundCaseId } = useCaseDetail();
-  if (!foundCaseId) {
+  const { reportData, foundCaseId, showExchanges } = useCaseDetail();
+  if (!foundCaseId || !showExchanges) {
     return <FirstTabRedirect caseId={reportData.id} />;
   }
   return <ExchangesPanel foundCaseId={foundCaseId} />;

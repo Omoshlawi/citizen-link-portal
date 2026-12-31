@@ -7,7 +7,6 @@ import { formatDate } from '@/lib/utils';
 import { useClaims } from '../hooks';
 import { Claim, ClaimStatus } from '../types';
 
-
 const STATUS_OPTIONS = [
   { label: 'Pending', value: ClaimStatus.PENDING },
   { label: 'Under Review', value: ClaimStatus.UNDER_REVIEW },
@@ -30,7 +29,7 @@ const ClaimsPage = () => {
     <Stack gap="md">
       <DashboardPageHeader
         title="Claims"
-        subTitle="Review and resolve document ownership claims"
+        subTitle="People saying a document held here is theirs"
         icon="filterQuestion"
       />
       <StateFullDataTable
@@ -87,8 +86,9 @@ const columns: ColumnDef<Claim>[] = [
   },
   {
     header: 'Claimant',
-    accessorKey: 'user.email',
-    cell: ({ row: { original } }) => original.user?.email ?? '—',
+    id: 'claimant',
+    // An organization sees the name only
+    cell: ({ row: { original } }) => original.user?.email ?? original.user?.name ?? '—',
   },
   {
     header: 'Match Ref',

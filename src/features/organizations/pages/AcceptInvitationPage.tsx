@@ -74,7 +74,7 @@ const AcceptInvitationPage = () => {
           This invitation was already used, was cancelled, or has expired. Ask whoever invited you
           to send a new one.
         </Text>
-        <Button component={Link} to="/dashboard" variant="default">
+        <Button component={Link} to="/start" variant="default">
           Go to the portal
         </Button>
       </>

@@ -1,9 +1,9 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { Button, Group, Menu, Tooltip } from '@mantine/core';
 import { launchWorkspace, TablerIcon } from '@/components';
+import { useMyPermissions } from '@/features/admin/hooks/useRoleRecords';
+import { useDashboardPermissions } from '@/features/dashboard/navigation/useDashboard';
 import { useActiveExchange } from '@/features/exchange';
-import { useUserHasSystemAccess } from '@/hooks/useSystemAccess';
 import AnonymizeCaseForm from '../forms/AnonymizeCaseForm';
 import RejectFoundDocumentCaseForm from '../forms/RejectFoundDocumentCaseForm';
 import ResolveExtractionForm from '../forms/ResolveExtractionForm';
@@ -14,6 +14,7 @@ import {
   CaseType,
   DocumentCase,
   ExtractionStatus,
+  FoundCaseSource,
   FoundDocumentCaseStatus,
   LostDocumentCaseStatus,
 } from '../types';
@@ -27,17 +28,18 @@ interface DocumentCaseActionsProps {
 }
 
 const DocumentCaseActions: React.FC<DocumentCaseActionsProps> = ({
-  caseNumber,
   documentCase,
   reportType,
   status,
 }) => {
-  const { hasAccess: canVerify } = useUserHasSystemAccess({ documentCase: ['verify'] });
-  const { hasAccess: canReject } = useUserHasSystemAccess({ documentCase: ['reject'] });
-  const { hasAccess: canResolveExtraction } = useUserHasSystemAccess({
-    documentCase: ['resolveExtraction'],
-  });
-  const { hasAccess: canAnonymize } = useUserHasSystemAccess({ documentCase: ['anonymize'] });
+  const { permissions: platform } = useMyPermissions();
+  const { may } = useDashboardPermissions();
+  const canUpdate = may('documentCase', 'update');
+  const canVerify = may('documentCase', 'verify');
+  const canReject = may('documentCase', 'reject');
+  const canResolveExtraction = may('documentCase', 'resolveExtraction');
+  // Personal data is erased by the platform, not by whoever holds the document
+  const canAnonymize = platform.documentCase?.includes('anonymize');
 
   const latestExtraction = documentCase.extractions
     ?.slice()
@@ -79,6 +81,11 @@ const DocumentCaseActions: React.FC<DocumentCaseActionsProps> = ({
     );
   };
 
+  // Someone who only looks has nothing in the menu
+  if (!canUpdate && !canVerify && !canReject && !canResolveExtraction && !canAnonymize) {
+    return null;
+  }
+
   return (
     <Group gap="xs" wrap="nowrap">
       <Menu shadow="md" position="bottom-end">
@@ -90,36 +97,28 @@ const DocumentCaseActions: React.FC<DocumentCaseActionsProps> = ({
         <Menu.Dropdown>
           <Menu.Label>Actions</Menu.Label>
 
-          <Menu.Item
-            leftSection={<TablerIcon name="vectorTriangle" size={14} />}
-            component={Link}
-            to={`/dashboard/matches/semantic?semanticRef=${caseNumber}&semanticType=${reportType === 'LOST' ? 'lost' : 'found'}`}
-            color="civicBlue"
-          >
-            Similar Cases
-          </Menu.Item>
-          <Menu.Divider />
-
-          {/* Edit actions — only available while in DRAFT */}
-          <Menu.Item
-            leftSection={<TablerIcon name="edit" size={14} />}
-            disabled={!isDraft || hasActiveExchange}
-            onClick={() => {
-              const close = launchWorkspace(
-                <UpdateCasedetailsForm
-                  documentCase={documentCase}
-                  closeWorkspace={() => close()}
-                />,
-                { title: 'Edit Case Details' }
-              );
-            }}
-          >
-            Edit Case Details
-          </Menu.Item>
-          {documentCase.document && (
+          {/* What a finder wrote stays theirs; a walk-in is the organization's own record */}
+          {canUpdate && documentCase.foundDocumentCase?.source === FoundCaseSource.WALK_IN && (
+            <Menu.Item
+              leftSection={<TablerIcon name="edit" size={14} />}
+              disabled={!isDraft || hasActiveExchange}
+              onClick={() => {
+                const close = launchWorkspace(
+                  <UpdateCasedetailsForm
+                    documentCase={documentCase}
+                    closeWorkspace={() => close()}
+                  />,
+                  { title: 'Edit Case Details' }
+                );
+              }}
+            >
+              Edit Case Details
+            </Menu.Item>
+          )}
+          {canUpdate && documentCase.document && (
             <Menu.Item
               leftSection={<TablerIcon name="fileText" size={14} />}
-              disabled={!isDraft || hasActiveExchange}
+              disabled={!(isDraft || isSubmitted) || hasActiveExchange}
               onClick={() => {
                 const close = launchWorkspace(
                   <UpdateDocumentinfoForm

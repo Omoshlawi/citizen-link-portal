@@ -8,5 +8,5 @@ export interface Membership {
   /** Role slugs, comma-separated. */
   role: string;
   createdAt: string;
-  organization: Pick<PublicOrganization, 'id' | 'name' | 'level1' | 'level2' | 'closedAt'>;
+  organization: Pick<PublicOrganization, 'id' | 'name' | 'slug' | 'level1' | 'level2' | 'closedAt'>;
 }

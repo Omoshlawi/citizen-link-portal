@@ -5,7 +5,9 @@ import { Membership } from '../types';
 export const useMemberships = () => {
   const { data: session, isPending } = authClient.useSession();
   const userId = session?.user?.id;
-  const { data, error, isLoading } = useApi<APIFetchResponse<PaginatedData<Membership>>>(
+  const { data, error, isLoading, isValidating } = useApi<
+    APIFetchResponse<PaginatedData<Membership>>
+  >(
     // Keyed by user so signing in as someone else never reuses the previous list
     userId
       ? constructUrl('/extended/auth/memberships', {
@@ -18,6 +20,7 @@ export const useMemberships = () => {
   return {
     memberships: data?.data?.results ?? [],
     error,
+    isValidating,
     isLoading: isPending || isLoading,
   };
 };
