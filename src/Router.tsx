@@ -66,6 +66,7 @@ import {
   MatchDetailPage,
   MatchesPage,
   MatchImagesRoute,
+  SemanticSearchPage,
 } from './features/matches/pages';
 import {
   OpenOrganization,
@@ -358,6 +359,10 @@ const router = createBrowserRouter([
               { index: true, element: <TemplatesPage /> },
               { path: ':id', element: <TemplateDetailPage /> },
             ],
+          },
+          {
+            path: 'semantic-search',
+            element: gated('semantic-search', <SemanticSearchPage />),
           },
           {
             path: 'chat-reports',

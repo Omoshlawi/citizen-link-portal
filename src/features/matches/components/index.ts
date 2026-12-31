@@ -5,3 +5,4 @@ export * from './MatchComparisonTab';
 export * from './MatchAnalysisTab';
 export * from './MatchImagesTab';
 export * from './RecordedMatchesTab';
+export * from './SemanticMatches';

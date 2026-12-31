@@ -17,6 +17,7 @@ const ANY_WRITE = ['create', 'update', 'delete', 'restore'];
 export const PLATFORM_PAGES: Record<string, PermissionRule> = {
   'status-transitions': { statusTransition: ['view'] },
   'chat-reports': { chatReport: ['read'] },
+  'semantic-search': { match: ['query-case-matches'] },
 
   organizations: { organization: ['create', 'close'] },
   'document-operation-types': { documentOperationType: ['manage'] },

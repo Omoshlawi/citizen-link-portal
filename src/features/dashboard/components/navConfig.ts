@@ -24,6 +24,7 @@ export const PLATFORM_NAV: NavEntry[] = [
     items: [
       { icon: 'history', label: 'Status Transitions', href: 'status-transitions' },
       { icon: 'messageReport', label: 'Chat Reports', href: 'chat-reports' },
+      { icon: 'vectorTriangle', label: 'Semantic Search', href: 'semantic-search' },
     ],
   },
   {
