@@ -1,5 +1,10 @@
 import { apiFetch, APIFetchResponse, constructUrl, mutate, PaginatedData, useApi } from '@/lib/api';
-import { OrganizationCategory, OrganizationFormData, PublicOrganization } from '../types';
+import {
+  OrganizationCategory,
+  OrganizationCategoryFormData,
+  OrganizationFormData,
+  PublicOrganization,
+} from '../types';
 
 export const useOrganizations = (params: Record<string, any> = {}, enabled = true) => {
   const { data, error, isLoading } = useApi<APIFetchResponse<PaginatedData<PublicOrganization>>>(
@@ -21,11 +26,17 @@ export const useOrganization = (id: string | null) => {
   return { organization: data?.data ?? null, error, isLoading };
 };
 
-export const useOrganizationCategories = () => {
-  const { data, isLoading } = useApi<APIFetchResponse<PaginatedData<OrganizationCategory>>>(
-    constructUrl('/organization-categories', { limit: 100 })
+/** Every category an organization can choose, or a page of them. */
+export const useOrganizationCategories = (params: Record<string, any> = { limit: 100 }) => {
+  const { data, error, isLoading } = useApi<APIFetchResponse<PaginatedData<OrganizationCategory>>>(
+    constructUrl('/organization-categories', params)
   );
-  return { categories: data?.data?.results ?? [], isLoading };
+  return {
+    categories: data?.data?.results ?? [],
+    totalCount: data?.data?.totalCount ?? 0,
+    error,
+    isLoading,
+  };
 };
 
 /** A slug is required and must be unique, but nobody uses it here, so it is made from the name. */
@@ -72,4 +83,28 @@ export const useOrganizationsApi = () => {
   };
 
   return { createOrganization, updateOrganization, setClosed };
+};
+
+export const useOrganizationCategoriesApi = () => {
+  const send = async (
+    path: string,
+    method: string,
+    data?: Partial<OrganizationCategoryFormData>
+  ) => {
+    await apiFetch(`/organization-categories${path}`, { method, data });
+    mutate('/organization-categories');
+    // Organizations show the name of theirs
+    mutate('/organizations');
+  };
+
+  return {
+    createCategory: (data: OrganizationCategoryFormData) => send('', 'POST', data),
+    /** The code is fixed at creation. */
+    updateCategory: (id: string, data: Omit<OrganizationCategoryFormData, 'code'>) =>
+      send(`/${id}`, 'PATCH', data),
+    /** Organizations in it keep it, but no new one can choose it. `purge` deletes an unused one. */
+    removeCategory: (id: string, purge = false) =>
+      send(`/${id}${purge ? '?purge=true' : ''}`, 'DELETE'),
+    restoreCategory: (id: string) => send(`/${id}/restore`, 'PUT'),
+  };
 };

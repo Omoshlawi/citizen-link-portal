@@ -3,8 +3,9 @@ import { launchWorkspace } from '@/components/Workspace';
 import ChangeRoleForm from '../forms/ChangeRoleForm';
 import DeskForm from '../forms/DeskForm';
 import InviteMemberForm from '../forms/InviteMemberForm';
+import OrganizationCategoryForm from '../forms/OrganizationCategoryForm';
 import OrganizationRoleForm from '../forms/OrganizationRoleForm';
-import { Desk, OrganizationMember, OrganizationRole } from '../types';
+import { Desk, OrganizationCategory, OrganizationMember, OrganizationRole } from '../types';
 
 const launch = (title: string, render: (onClose: () => void) => React.ReactNode) => {
   const close = launchWorkspace(<>{render(() => close())}</>, { title });
@@ -25,3 +26,8 @@ export const launchRole = (role?: OrganizationRole) =>
 
 export const launchDesk = (desk?: Desk) =>
   launch(desk ? 'Edit desk' : 'New desk', (onClose) => <DeskForm desk={desk} onClose={onClose} />);
+
+export const launchCategory = (category?: OrganizationCategory) =>
+  launch(category ? `Edit ${category.name}` : 'New category', (onClose) => (
+    <OrganizationCategoryForm category={category} onClose={onClose} />
+  ));

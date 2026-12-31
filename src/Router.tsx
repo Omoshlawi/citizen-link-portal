@@ -82,6 +82,7 @@ import {
   InvitationsTab,
   MembersTab,
   MyOrganizationPage,
+  OrganizationCategoriesPage,
   OrganizationRolesTab,
   OrganizationsPage,
 } from './features/organizations/pages';
@@ -315,6 +316,10 @@ const router = createBrowserRouter([
             element: gated('document-operation-types', <DocumentOperationTypesPage />),
           },
           { path: 'organizations', element: gated('organizations', <OrganizationsPage />) },
+          {
+            path: 'organization-categories',
+            element: gated('organization-categories', <OrganizationCategoriesPage />),
+          },
           { path: 'components', element: <UiComponents /> },
           {
             path: 'document-types',

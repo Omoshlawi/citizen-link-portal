@@ -57,6 +57,15 @@ export const OrganizationSchema = z
     path: ['latitude'],
   });
 
+export const OrganizationCategorySchema = z.object({
+  name: z.string().trim().min(1, 'Name is required').max(100, 'Too long'),
+  code: z
+    .string()
+    .trim()
+    .regex(/^[A-Z][A-Z0-9_]*$/, 'Use capitals and underscores, e.g. BUS_STATION'),
+  description: optionalText(500),
+});
+
 const roles = z.array(z.string()).min(1, 'Choose at least one role');
 
 export const InviteMemberSchema = z.object({

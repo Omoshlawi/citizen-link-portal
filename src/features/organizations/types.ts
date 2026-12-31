@@ -4,6 +4,7 @@ import {
   DeskSchema,
   InvitationSignUpSchema,
   InviteMemberSchema,
+  OrganizationCategorySchema,
   OrganizationRoleSchema,
   OrganizationSchema,
 } from './utils/validation';
@@ -12,7 +13,10 @@ export interface OrganizationCategory {
   id: string;
   code: string;
   name: string;
+  description: string | null;
   icon: string | null;
+  /** Retired: no new organization can choose it. */
+  voided: boolean;
 }
 
 /** A place that takes in or gives out documents, as anyone may see it. */
@@ -21,7 +25,7 @@ export interface PublicOrganization {
   name: string;
   slug: string;
   logo: string | null;
-  category: OrganizationCategory;
+  category: Pick<OrganizationCategory, 'id' | 'code' | 'name' | 'icon'>;
   country: string;
   level1: string;
   level2: string | null;
@@ -43,6 +47,9 @@ export interface PublicOrganization {
 
 export type OrganizationFormInput = z.input<typeof OrganizationSchema>;
 export type OrganizationFormData = z.output<typeof OrganizationSchema>;
+
+export type OrganizationCategoryFormInput = z.input<typeof OrganizationCategorySchema>;
+export type OrganizationCategoryFormData = z.output<typeof OrganizationCategorySchema>;
 
 export interface OrganizationMember {
   id: string;

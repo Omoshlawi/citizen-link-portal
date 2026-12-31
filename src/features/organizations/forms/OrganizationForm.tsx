@@ -32,7 +32,10 @@ type OrganizationFormProps = {
 const OrganizationForm: React.FC<OrganizationFormProps> = ({ organization, closeWorkspace }) => {
   const isEdit = Boolean(organization);
   const { countryCode, addressLocaleSpec, isLoading } = usePublicConfig();
-  const { categories } = useOrganizationCategories();
+  const { categories: offered } = useOrganizationCategories();
+  // An organization keeps its category after it is retired
+  const own = organization?.category;
+  const categories = own && !offered.some(({ id }) => id === own.id) ? [own, ...offered] : offered;
   const { createOrganization, updateOrganization } = useOrganizationsApi();
   // What kind of place it is stays with the people who run the platform
   const { hasAccess: mayCategorise } = useUserHasSystemAccess(MAY_CREATE);
@@ -70,7 +73,9 @@ const OrganizationForm: React.FC<OrganizationFormProps> = ({ organization, close
     try {
       if (organization) {
         const { categoryId, ...details } = data;
-        await updateOrganization(organization.id, mayCategorise ? data : details);
+        // Sent only when changed: a retired one can be kept but not chosen
+        const recategorised = mayCategorise && categoryId !== organization.category.id;
+        await updateOrganization(organization.id, recategorised ? data : details);
       } else {
         await createOrganization(data);
       }

@@ -20,6 +20,7 @@ export const PLATFORM_PAGES: Record<string, PermissionRule> = {
   'semantic-search': { match: ['query-case-matches'] },
 
   organizations: { organization: ['create', 'close'] },
+  'organization-categories': { organizationCategory: ANY_WRITE },
   'document-operation-types': { documentOperationType: ['manage'] },
   'document-types': { documentType: ANY_WRITE },
   'status-transition-reasons': { transitionReason: ANY_WRITE },
