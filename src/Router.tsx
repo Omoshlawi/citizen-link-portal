@@ -38,6 +38,8 @@ import {
   CaseLocationTab,
   DocumentCaseDetail,
   DocumentCasesPage,
+  LostReportDetail,
+  LostReportsPage,
 } from './features/cases/pages';
 import { ChatReportDetailPage, ChatReportsPage } from './features/chat-reports/pages';
 import {
@@ -120,6 +122,27 @@ const caseDetail: RouteObject = {
     { path: 'ai-processing', element: <CaseAiProcessingTab /> },
     { path: 'exchanges', element: <CaseExchangesTab /> },
     { path: 'custody', element: <CaseCustodyTab /> },
+  ],
+};
+
+/** The same tabs, read only and without the ones about a document being held. */
+const lostReportPages: RouteObject = {
+  path: 'lost-reports',
+  element: gated('lost-reports', <Outlet />),
+  children: [
+    { index: true, element: <LostReportsPage /> },
+    {
+      path: ':reportId',
+      element: <LostReportDetail />,
+      children: [
+        { index: true, element: <Navigate to="document" replace /> },
+        { path: 'document', element: <CaseDocumentTab /> },
+        { path: 'images', element: <CaseImagesTab /> },
+        { path: 'location', element: <CaseLocationTab /> },
+        { path: 'details', element: <CaseDetailsTab /> },
+        { path: 'additional', element: <CaseAdditionalTab /> },
+      ],
+    },
   ],
 };
 
@@ -265,6 +288,7 @@ const router = createBrowserRouter([
         element: gated('cases', <Outlet />),
         children: [{ index: true, element: <DocumentCasesPage /> }, caseDetail],
       },
+      lostReportPages,
       claimPages,
       {
         path: 'matches',

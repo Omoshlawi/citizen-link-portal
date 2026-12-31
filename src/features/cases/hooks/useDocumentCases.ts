@@ -4,10 +4,12 @@ import { StatusTransitionReasonFormData } from '@/features/status-transitions/ty
 import { apiFetch, APIFetchResponse, constructUrl, mutate, PaginatedData, useApi } from '@/lib/api';
 import {
   CaseDocumentFormData,
+  CaseType,
   DocumentCase,
   DocumentImage,
   ExtractionStatus,
   FoundDocumentCaseFormData,
+  LostReport,
   WalkInFormData,
 } from '../types';
 
@@ -63,10 +65,38 @@ export interface CaseTimelineEvent {
   status: 'done' | 'active' | 'pending';
 }
 
-export const useDocumentCaseTimeline = (caseId?: string) => {
+/** Lost reports with exactly these details. Asks nothing until there is something to search for. */
+export const useLostReportSearch = (search: string | null, documentType: string | null) => {
+  const { params: organization, ready } = useOrganizationQuery();
+  const { data, error, isLoading } = useApi<APIFetchResponse<{ results: LostReport[] }>>(
+    search && ready
+      ? constructUrl('/documents/cases/lost/search', {
+          ...organization,
+          search,
+          documentType: documentType ?? undefined,
+        })
+      : null
+  );
+  return { reports: data?.data?.results ?? [], isLoading, error };
+};
+
+export const useLostReport = (reportId?: string) => {
+  const { params: organization, ready } = useOrganizationQuery();
+  const { data, error, isLoading } = useApi<APIFetchResponse<LostReport>>(
+    reportId && ready ? constructUrl(`/documents/cases/lost/${reportId}`, organization) : null
+  );
+  return { report: data?.data, isLoading, error };
+};
+
+export const useDocumentCaseTimeline = (caseId: string | undefined, reportType: CaseType) => {
   const { params: organization, ready } = useOrganizationQuery();
   const { data, error, isLoading } = useApi<APIFetchResponse<{ events: CaseTimelineEvent[] }>>(
-    caseId && ready ? constructUrl(`/documents/cases/${caseId}/timeline`, organization) : null
+    caseId && ready
+      ? constructUrl(
+          `/documents/cases/${reportType === CaseType.LOST ? 'lost/' : ''}${caseId}/timeline`,
+          organization
+        )
+      : null
   );
   return {
     events: data?.data?.events ?? [],

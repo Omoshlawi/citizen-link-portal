@@ -31,6 +31,14 @@ export interface DocumentCase {
   document?: Document;
 }
 
+/** What to tell the person asking about their lost report. */
+export type LostCaseStage = 'NOT_SUBMITTED' | 'SEARCHING' | 'MATCHED' | 'CLAIMED' | 'RETURNED';
+
+/** A citizen's lost report as staff find it. */
+export interface LostReport extends DocumentCase {
+  progress: { stage: LostCaseStage; heldBy: { id: string; name: string } | null };
+}
+
 export enum CaseType {
   FOUND = 'FOUND',
   LOST = 'LOST',

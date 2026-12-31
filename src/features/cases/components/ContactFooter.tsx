@@ -9,22 +9,8 @@ interface ContactFooterProps {
 }
 
 const ContactFooter: React.FC<ContactFooterProps> = ({ reportType, foundDocumentCase }) => {
-  if (reportType === 'LOST') {
-    return (
-      <Alert
-        variant="light"
-        color="civicBlue"
-        icon={<TablerIcon name="infoCircle" size={16} />}
-        title="Lost Document"
-      >
-        This report is being actively matched against found documents in the system.
-      </Alert>
-    );
-  }
-
   if (reportType === 'FOUND') {
-    const isReadyForClaim =
-      foundDocumentCase?.status === 'VERIFIED';
+    const isReadyForClaim = foundDocumentCase?.status === 'VERIFIED';
 
     if (isReadyForClaim) {
       return (

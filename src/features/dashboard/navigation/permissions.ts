@@ -40,6 +40,7 @@ export const PLATFORM_PAGES: Record<string, PermissionRule> = {
 export const ORGANIZATION_PAGES: Record<string, PermissionRule> = {
   cases: { documentCase: ['view'] },
   claims: { claim: ['view'] },
+  'lost-reports': { lostCase: ['view'] },
   matches: { match: ['view'] },
   handovers: { custody: ['view'] },
   custody: { custody: ['view'] },

@@ -54,7 +54,7 @@ const AdditionalDetails: React.FC<AdditionalDetailsProps> = ({
   document,
   lostDocumentCase,
 }) => {
-  const { events, isLoading: timelineLoading } = useDocumentCaseTimeline(caseId);
+  const { events, isLoading: timelineLoading } = useDocumentCaseTimeline(caseId, reportType);
 
   const activeIndex = events.reduce(
     (last, evt, idx) => (evt.status !== 'pending' ? idx : last),

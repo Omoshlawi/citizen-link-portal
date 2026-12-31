@@ -59,6 +59,7 @@ export const ORGANIZATION_NAV: NavEntry[] = [
     items: [
       { icon: 'arrowsExchange', label: 'Handovers', href: 'handovers' },
       { icon: 'buildingWarehouse', label: 'Custody', href: 'custody' },
+      { icon: 'fileSearch', label: 'Lost Reports', href: 'lost-reports' },
     ],
   },
   {
