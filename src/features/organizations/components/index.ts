@@ -1,3 +1,5 @@
+export * from './ApplicationDetails';
+export * from './Detail';
 export * from './FormPanel';
 export * from './InvitationActions';
 export * from './MemberSelect';

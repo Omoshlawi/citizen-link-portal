@@ -27,6 +27,8 @@ const STATUS_COLOR: Record<string, string> = {
   // Chat report moderation
   REVIEWED: 'civicGreen',
   DISMISSED: 'gray',
+  // Organization application
+  APPROVED: 'civicGreen',
   // Custody
   WITH_FINDER: 'civicGold',
   IN_CUSTODY: 'teal',
@@ -53,6 +55,8 @@ const STATUS_LABEL: Record<string, string> = {
   DISMISSED: 'Dismissed',
   // Match
   CLAIMED: 'Claimed',
+  // Organization application
+  APPROVED: 'Approved',
   // Custody
   WITH_FINDER: 'With Finder',
   IN_CUSTODY: 'In Custody',

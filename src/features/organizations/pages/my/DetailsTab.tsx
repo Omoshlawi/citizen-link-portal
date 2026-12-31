@@ -5,20 +5,10 @@ import {
   useOrganizationPermissions,
 } from '@/features/organization-context/hooks';
 import { formatDate } from '@/lib/utils/helpers';
+import { Detail } from '../../components';
 import { useOrganization } from '../../hooks';
 import { launchOrganizationForm } from '../../utils/launchOrganizationForm';
 import { DAYS, OpeningHours } from '../../utils/openingHours';
-
-const Detail = ({ label, value }: { label: string; value?: string | null }) => (
-  <Stack gap={0}>
-    <Text size="xs" c="dimmed">
-      {label}
-    </Text>
-    <Text size="sm" fw={500}>
-      {value || '—'}
-    </Text>
-  </Stack>
-);
 
 export const DetailsTab = () => {
   const { organizationId } = useActiveOrganization();
@@ -68,6 +58,7 @@ export const DetailsTab = () => {
           <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}>
             <Detail label="Name" value={organization.name} />
             <Detail label="Category" value={organization.category.name} />
+            {organization.parent && <Detail label="Branch of" value={organization.parent.name} />}
             <Detail label="Area" value={area.filter(Boolean).join(', ')} />
             <Detail
               label="Address"

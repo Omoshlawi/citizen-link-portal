@@ -109,7 +109,7 @@ const OrganizationMenu: React.FC<OrganizationMenuProps> = ({ organization, mayEd
   );
 };
 
-/** Every place that takes in or gives out documents, for the people who add and close them. */
+/** Every place that takes in or gives out documents, for the people who oversee them. */
 const OrganizationsPage: React.FC = () => {
   const {
     page,
@@ -126,7 +126,6 @@ const OrganizationsPage: React.FC = () => {
   const { memberships } = useMemberships();
   const { categories } = useOrganizationCategories();
 
-  const mayCreate = Boolean(permissions.organization?.includes('create'));
   const mayClose = Boolean(permissions.organization?.includes('close'));
   const categoryId = searchParams.get('categoryId');
   const showClosed = mayClose && searchParams.get('closed') === 'true';
@@ -154,14 +153,22 @@ const OrganizationsPage: React.FC = () => {
         header: 'Name',
         accessorKey: 'name',
         // Only the people who belong to it have a dashboard there
-        cell: ({ row: { original } }) =>
-          memberships.some(({ organizationId }) => organizationId === original.id) ? (
-            <Anchor component={Link} to={organizationPath(original.slug)} size="sm">
-              {original.name}
-            </Anchor>
-          ) : (
-            original.name
-          ),
+        cell: ({ row: { original } }) => (
+          <>
+            {memberships.some(({ organizationId }) => organizationId === original.id) ? (
+              <Anchor component={Link} to={organizationPath(original.slug)} size="sm">
+                {original.name}
+              </Anchor>
+            ) : (
+              original.name
+            )}
+            {original.parent && (
+              <Text size="xs" c="dimmed">
+                Branch of {original.parent.name}
+              </Text>
+            )}
+          </>
+        ),
       },
       {
         header: 'Category',
@@ -215,7 +222,6 @@ const OrganizationsPage: React.FC = () => {
         isLoading={isLoading || permissionsLoading}
         error={error}
         columns={columns}
-        onAdd={mayCreate ? () => launchOrganizationForm() : undefined}
         nothingFoundMessage="No organizations found."
         renderActions={() => (
           <>

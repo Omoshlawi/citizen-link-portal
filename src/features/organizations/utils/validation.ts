@@ -23,28 +23,36 @@ const coordinate = (limit: number) =>
         .nullable()
     );
 
+const PHONE_HINT = 'Enter the number without the country code or leading 0';
+
+const locationShape = {
+  level1: z.string().min(1, 'This field is required'),
+  level2: optionalText(100),
+  level3: optionalText(100),
+  address1: z.string().trim().min(1, 'Address is required').max(200, 'Too long'),
+  address2: optionalText(200),
+  landmark: optionalText(200),
+  postalCode: optionalText(20),
+};
+
+const optionalEmail = z
+  .union([z.literal(''), z.string().trim().email('Enter a valid email')])
+  .transform((value) => value || null);
+
 /** Mirrors the API's rules for an organization's details; the country comes from the server. */
 export const OrganizationSchema = z
   .object({
     name: z.string().trim().min(1, 'Name is required').max(255, 'Too long'),
     categoryId: z.string().min(1, 'Choose what kind of place it is'),
-    level1: z.string().min(1, 'This field is required'),
-    level2: optionalText(100),
-    level3: optionalText(100),
-    address1: z.string().trim().min(1, 'Address is required').max(200, 'Too long'),
-    address2: optionalText(200),
-    landmark: optionalText(200),
-    postalCode: optionalText(20),
+    ...locationShape,
     latitude: coordinate(90),
     longitude: coordinate(180),
     phoneNumber: z
       .string()
       .trim()
-      .regex(/^([1-9]\d{6,11})?$/, 'Enter the number without the country code or leading 0')
+      .regex(/^([1-9]\d{6,11})?$/, PHONE_HINT)
       .transform((value) => value || null),
-    email: z
-      .union([z.literal(''), z.string().trim().email('Enter a valid email')])
-      .transform((value) => value || null),
+    email: optionalEmail,
     openingHours: z.array(z.string()).superRefine((periods, ctx) => {
       const message = OpeningHours.problem(periods);
       if (message) {
@@ -56,6 +64,29 @@ export const OrganizationSchema = z
     message: 'Give both latitude and longitude, or neither',
     path: ['latitude'],
   });
+
+const PROOF_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+
+export const ApplicationSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required').max(200, 'Too long'),
+  categoryId: z.string().min(1, 'Choose what kind of place it is'),
+  ...locationShape,
+  phoneNumber: z
+    .string()
+    .trim()
+    .regex(/^[1-9]\d{6,11}$/, PHONE_HINT),
+  email: optionalEmail,
+  position: z.string().trim().min(1, 'Tell us your job there').max(100, 'Too long'),
+  registrationNumber: optionalText(100),
+  proof: z
+    .instanceof(File, { message: 'Attach your proof of registration' })
+    .refine((file) => PROOF_TYPES.includes(file.type), 'Use a PDF, JPG or PNG')
+    .refine((file) => file.size <= 10 * 1024 * 1024, 'Use a file of 10 MB or smaller'),
+});
+
+export const RejectApplicationSchema = z.object({
+  reason: z.string().trim().min(1, 'Tell the applicant why').max(1000, 'Too long'),
+});
 
 export const OrganizationCategorySchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100, 'Too long'),
@@ -96,8 +127,9 @@ export const DeskSchema = z.object({
   memberIds: z.array(z.string()),
 });
 
-export const InvitationSignUpSchema = z
+export const SignUpSchema = z
   .object({
+    email: z.string().trim().email('Enter a valid email'),
     name: z.string().trim().min(2, 'Enter your full name').max(100, 'Too long'),
     password: z.string().min(8, 'At least 8 characters'),
     confirmPassword: z.string(),

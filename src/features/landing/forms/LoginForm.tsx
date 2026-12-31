@@ -137,6 +137,11 @@ const LoginForm = () => {
               Forgot password?
             </Text>
           </Link>
+          <Link to="/register-organization">
+            <Text size="sm" c="blue" style={{ cursor: 'pointer' }}>
+              Register your organization
+            </Text>
+          </Link>
         </Flex>
       </Stack>
     </form>

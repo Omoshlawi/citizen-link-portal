@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Anchor, Loader, Stack, Text, Title } from '@mantine/core';
 import { authClient } from '@/lib/api';
-import InvitationSignUpForm from '../forms/InvitationSignUpForm';
+import SignUpForm from '../forms/SignUpForm';
 import { useInvitationPreview } from '../hooks';
 
-/** The only place the portal creates accounts: for someone holding an open invitation. */
+/** Creates the account of someone holding an open invitation. */
 const InvitationSignUpPage = () => {
   const { id } = useParams<{ id: string }>();
   const { data: session, isPending } = authClient.useSession();
@@ -62,7 +62,7 @@ const InvitationSignUpPage = () => {
           To join {invitation.organizationName}
         </Text>
       </Stack>
-      <InvitationSignUpForm email={invitation.email} onDone={() => setDone(true)} />
+      <SignUpForm email={invitation.email} onDone={() => setDone(true)} />
       {signInLink}
     </Stack>
   );

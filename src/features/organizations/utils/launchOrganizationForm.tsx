@@ -2,14 +2,15 @@ import { launchWorkspace } from '@/components/Workspace';
 import OrganizationForm from '../forms/OrganizationForm';
 import { PublicOrganization } from '../types';
 
-/** Opens the form beside the page: empty for a new organization, filled in to edit one. */
-export const launchOrganizationForm = (organization?: PublicOrganization) => {
+const launch = (title: string, target: React.ComponentProps<typeof OrganizationForm>['target']) => {
   const close = launchWorkspace(
-    <OrganizationForm organization={organization} closeWorkspace={() => close()} />,
-    {
-      title: organization ? `Edit ${organization.name}` : 'New organization',
-      width: 'wide',
-      expandable: true,
-    }
+    <OrganizationForm target={target} closeWorkspace={() => close()} />,
+    { title, width: 'wide', expandable: true }
   );
 };
+
+export const launchOrganizationForm = (organization: PublicOrganization) =>
+  launch(`Edit ${organization.name}`, { organization });
+
+export const launchBranchForm = (main: PublicOrganization) =>
+  launch(`New branch of ${main.name}`, { main });

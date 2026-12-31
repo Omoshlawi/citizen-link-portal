@@ -32,6 +32,11 @@ export const PLATFORM_NAV: NavEntry[] = [
     label: 'Configuration',
     items: [
       { icon: 'building', label: 'Organizations', href: 'organizations' },
+      {
+        icon: 'fileCertificate',
+        label: 'Organization Applications',
+        href: 'organization-applications',
+      },
       { icon: 'category', label: 'Organization Categories', href: 'organization-categories' },
       { icon: 'settingsAutomation', label: 'Operation Types', href: 'document-operation-types' },
       { icon: 'idBadge2', label: 'Document Types', href: 'document-types' },

@@ -54,11 +54,12 @@ const refresh = () => {
 };
 
 export const useOrganizationsApi = () => {
-  const createOrganization = async (data: OrganizationFormData) => {
+  /** Whoever adds a branch becomes its owner. A main one starts from an application instead. */
+  const createBranch = async (parentId: string, data: Omit<OrganizationFormData, 'categoryId'>) => {
     await apiFetch('/auth/organization/create', {
       method: 'POST',
       // Stay in the organization being worked in
-      data: { ...data, slug: makeSlug(data.name), keepCurrentActiveOrganization: true },
+      data: { ...data, parentId, slug: makeSlug(data.name), keepCurrentActiveOrganization: true },
     });
     refresh();
   };
@@ -82,7 +83,7 @@ export const useOrganizationsApi = () => {
     refresh();
   };
 
-  return { createOrganization, updateOrganization, setClosed };
+  return { createBranch, updateOrganization, setClosed };
 };
 
 export const useOrganizationCategoriesApi = () => {

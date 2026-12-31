@@ -19,7 +19,8 @@ export const PLATFORM_PAGES: Record<string, PermissionRule> = {
   'chat-reports': { chatReport: ['read'] },
   'semantic-search': { match: ['query-case-matches'] },
 
-  organizations: { organization: ['create', 'close'] },
+  organizations: { organization: ['close'] },
+  'organization-applications': { organizationApplication: ['review'] },
   'organization-categories': { organizationCategory: ANY_WRITE },
   'document-operation-types': { documentOperationType: ['manage'] },
   'document-types': { documentType: ANY_WRITE },
@@ -47,6 +48,7 @@ export const ORGANIZATION_PAGES: Record<string, PermissionRule> = {
     member: ['update', 'delete'],
     invitation: ['create', 'cancel'],
     team: ANY_WRITE,
+    branch: ['create'],
     ac: ANY_WRITE,
   },
 };

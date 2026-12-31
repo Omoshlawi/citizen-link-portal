@@ -1,8 +1,13 @@
 export { default as AcceptInvitationPage } from './AcceptInvitationPage';
+export { default as ApplicationDetailPage } from './applications/ApplicationDetailPage';
+export { default as ApplicationsPage } from './applications/ApplicationsPage';
+export { default as RegisterOrganizationPage } from './applications/RegisterOrganizationPage';
+export { default as RegisterSignUpPage } from './applications/RegisterSignUpPage';
 export { default as InvitationSignUpPage } from './InvitationSignUpPage';
 export { default as OrganizationCategoriesPage } from './OrganizationCategoriesPage';
 export { default as OrganizationsPage } from './OrganizationsPage';
 export { default as MyOrganizationPage } from './my/MyOrganizationPage';
+export { BranchesTab } from './my/BranchesTab';
 export { DesksTab } from './my/DesksTab';
 export { DetailsTab } from './my/DetailsTab';
 export { InvitationsTab } from './my/InvitationsTab';

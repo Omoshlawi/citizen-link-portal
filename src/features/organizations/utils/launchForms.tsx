@@ -5,7 +5,14 @@ import DeskForm from '../forms/DeskForm';
 import InviteMemberForm from '../forms/InviteMemberForm';
 import OrganizationCategoryForm from '../forms/OrganizationCategoryForm';
 import OrganizationRoleForm from '../forms/OrganizationRoleForm';
-import { Desk, OrganizationCategory, OrganizationMember, OrganizationRole } from '../types';
+import RejectApplicationForm from '../forms/RejectApplicationForm';
+import {
+  Desk,
+  OrganizationCategory,
+  OrganizationMember,
+  OrganizationRole,
+  ReviewedApplication,
+} from '../types';
 
 const launch = (title: string, render: (onClose: () => void) => React.ReactNode) => {
   const close = launchWorkspace(<>{render(() => close())}</>, { title });
@@ -30,4 +37,9 @@ export const launchDesk = (desk?: Desk) =>
 export const launchCategory = (category?: OrganizationCategory) =>
   launch(category ? `Edit ${category.name}` : 'New category', (onClose) => (
     <OrganizationCategoryForm category={category} onClose={onClose} />
+  ));
+
+export const launchReject = (application: ReviewedApplication) =>
+  launch(`Reject ${application.name}`, (onClose) => (
+    <RejectApplicationForm application={application} onClose={onClose} />
   ));

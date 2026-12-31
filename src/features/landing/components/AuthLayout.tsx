@@ -109,8 +109,8 @@ const AuthLayout = () => {
                 style={{ color: 'rgba(255,255,255,0.7)', lineHeight: 1.65 }}
                 maw={400}
               >
-                Review cases, verify found documents, manage claims, and coordinate citizen
-                services — all from one secure platform.
+                Review cases, verify found documents, manage claims, and coordinate citizen services
+                — all from one secure platform.
               </Text>
             </Box>
 
@@ -130,7 +130,7 @@ const AuthLayout = () => {
 
             <Center
               style={{
-                height: '100vh',
+                minHeight: '100vh',
                 padding: 'var(--mantine-spacing-xl)',
                 backgroundColor: 'var(--mantine-color-body)',
               }}

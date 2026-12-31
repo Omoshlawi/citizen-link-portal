@@ -76,6 +76,9 @@ import {
 import { OrganizationSelectionPage, StartPage } from './features/organization-context/pages';
 import {
   AcceptInvitationPage,
+  ApplicationDetailPage,
+  ApplicationsPage,
+  BranchesTab,
   DesksTab,
   DetailsTab,
   InvitationSignUpPage,
@@ -85,6 +88,8 @@ import {
   OrganizationCategoriesPage,
   OrganizationRolesTab,
   OrganizationsPage,
+  RegisterOrganizationPage,
+  RegisterSignUpPage,
 } from './features/organizations/pages';
 import {
   PasswordSettings,
@@ -182,7 +187,6 @@ const router = createBrowserRouter([
     path: '/',
     element: <AuthLayout />,
     children: [
-      // No open registration: staff create an account from their invitation.
       {
         path: '/login',
         element: <LoginPage />,
@@ -217,6 +221,8 @@ const router = createBrowserRouter([
       { path: '/open/:resource/:id', element: <OpenCasePage /> },
       { path: '/accept-invitation/:id', element: <AcceptInvitationPage /> },
       { path: '/accept-invitation/:id/sign-up', element: <InvitationSignUpPage /> },
+      { path: '/register-organization', element: <RegisterOrganizationPage /> },
+      { path: '/register-organization/sign-up', element: <RegisterSignUpPage /> },
       { path: '/delivery/confirm', element: <ConfirmDeliveryPage /> },
     ],
   },
@@ -283,6 +289,7 @@ const router = createBrowserRouter([
           { path: 'invitations', element: <InvitationsTab /> },
           { path: 'roles', element: <OrganizationRolesTab /> },
           { path: 'desks', element: <DesksTab /> },
+          { path: 'branches', element: <BranchesTab /> },
           { path: 'details', element: <DetailsTab /> },
         ],
       },
@@ -316,6 +323,14 @@ const router = createBrowserRouter([
             element: gated('document-operation-types', <DocumentOperationTypesPage />),
           },
           { path: 'organizations', element: gated('organizations', <OrganizationsPage />) },
+          {
+            path: 'organization-applications',
+            element: gated('organization-applications', <Outlet />),
+            children: [
+              { index: true, element: <ApplicationsPage /> },
+              { path: ':id', element: <ApplicationDetailPage /> },
+            ],
+          },
           {
             path: 'organization-categories',
             element: gated('organization-categories', <OrganizationCategoriesPage />),

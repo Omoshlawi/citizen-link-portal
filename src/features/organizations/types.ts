@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import {
+  ApplicationSchema,
   ChangeRoleSchema,
   DeskSchema,
-  InvitationSignUpSchema,
   InviteMemberSchema,
   OrganizationCategorySchema,
   OrganizationRoleSchema,
   OrganizationSchema,
+  SignUpSchema,
 } from './utils/validation';
 
 export interface OrganizationCategory {
@@ -26,6 +27,8 @@ export interface PublicOrganization {
   slug: string;
   logo: string | null;
   category: Pick<OrganizationCategory, 'id' | 'code' | 'name' | 'icon'>;
+  /** The main organization of a branch; null for a main one. */
+  parent: { id: string; name: string } | null;
   country: string;
   level1: string;
   level2: string | null;
@@ -111,5 +114,43 @@ export interface Desk {
 export type InviteMemberFormData = z.infer<typeof InviteMemberSchema>;
 export type ChangeRoleFormData = z.infer<typeof ChangeRoleSchema>;
 export type OrganizationRoleFormData = z.infer<typeof OrganizationRoleSchema>;
-export type InvitationSignUpFormData = z.infer<typeof InvitationSignUpSchema>;
+export type SignUpFormData = z.infer<typeof SignUpSchema>;
 export type DeskFormData = z.infer<typeof DeskSchema>;
+
+export type ApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+/** An institution asking to join. The only way a main organization comes to exist. */
+export interface OrganizationApplication {
+  id: string;
+  number: string;
+  status: ApplicationStatus;
+  /** The applicant's job there. */
+  position: string;
+  name: string;
+  category: Pick<OrganizationCategory, 'id' | 'code' | 'name'>;
+  level1: string;
+  level2: string | null;
+  level3: string | null;
+  address1: string;
+  address2: string | null;
+  landmark: string | null;
+  postalCode: string | null;
+  phoneNumber: string;
+  email: string | null;
+  registrationNumber: string | null;
+  proofMimeType: string;
+  reviewedAt: string | null;
+  rejectionReason: string | null;
+  /** Created by the approval. */
+  organization: { id: string; name: string; slug: string } | null;
+  createdAt: string;
+}
+
+/** An application as the people who decide on it see it. */
+export interface ReviewedApplication extends OrganizationApplication {
+  applicant: { id: string; name: string; email: string };
+  reviewedBy: { id: string; name: string } | null;
+}
+
+export type ApplicationFormInput = z.input<typeof ApplicationSchema>;
+export type ApplicationFormData = z.output<typeof ApplicationSchema>;

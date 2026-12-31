@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { Alert, Button, Center, Loader, Stack, Text } from '@mantine/core';
 import { TablerIcon } from '@/components';
 import { useMyPermissions } from '@/features/admin/hooks/useRoleRecords';
@@ -18,9 +19,12 @@ const NoAccess = () => {
         <Text ta="center">
           {invitations.length
             ? 'Accept your invitation to start using the portal.'
-            : "This portal is for staff. Ask your organization's administrator to invite you."}
+            : "This portal is for staff. Ask your organization's administrator to invite you, or register your organization."}
         </Text>
         <PendingInvitations />
+        <Button component={Link} to="/register-organization">
+          Register your organization
+        </Button>
         <Button variant="default" onClick={() => authClient.signOut()}>
           Sign out
         </Button>
