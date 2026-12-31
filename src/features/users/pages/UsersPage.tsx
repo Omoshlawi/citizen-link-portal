@@ -1,7 +1,8 @@
 import { ColumnDef } from '@tanstack/react-table';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ActionIcon,
+  Anchor,
   Badge,
   Box,
   Button,
@@ -27,7 +28,6 @@ const UsersPage = () => {
   const offset = (page - 1) * pageSize;
   const usersAsync = useUsers({ limit: pageSize, offset, ...(search && { searchValue: search }) });
   const { removeUser, revokeAllUserSessions } = useUsersApi();
-  const navigate = useNavigate();
 
   const handleRemove = (user: User) => {
     modals.openConfirmModal({
@@ -267,12 +267,6 @@ const UsersPage = () => {
                   <Menu.Label>Manage User</Menu.Label>
                   <Menu.Divider />
                   <Menu.Item
-                    leftSection={<TablerIcon name="eye" size={14} />}
-                    onClick={() => navigate(`/dashboard/users/${user.id}`)}
-                  >
-                    View Details
-                  </Menu.Item>
-                  <Menu.Item
                     leftSection={<TablerIcon name="userShield" size={14} />}
                     onClick={() => handleLaunchSetRole(user)}
                   >
@@ -351,7 +345,11 @@ const columns: ColumnDef<User>[] = [
   {
     header: 'Name',
     accessorKey: 'name',
-    cell: ({ row: { original: user } }: { row: { original: User } }) => user.name,
+    cell: ({ row: { original: user } }: { row: { original: User } }) => (
+      <Anchor component={Link} to={`/dashboard/users/${user.id}`} size="sm">
+        {user.name}
+      </Anchor>
+    ),
   },
   {
     header: 'Email',

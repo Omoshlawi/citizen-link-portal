@@ -1,7 +1,7 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { Link } from 'react-router-dom';
-import { ActionIcon, Select, Stack } from '@mantine/core';
-import { DashboardPageHeader, StateFullDataTable, StatusBadge, TablerIcon } from '@/components';
+import { Anchor, Select, Stack } from '@mantine/core';
+import { DashboardPageHeader, StateFullDataTable, StatusBadge } from '@/components';
 import { useTableUrlFilters } from '@/hooks/useTableUrlFilters';
 import { formatDate } from '@/lib/utils';
 import { useClaims } from '../hooks';
@@ -35,24 +35,7 @@ const ClaimsPage = () => {
       <StateFullDataTable
         {...claimsAsync}
         data={claimsAsync.claims}
-        columns={[
-          ...columns,
-          {
-            id: 'actions',
-            size: 40,
-            cell: ({ row: { original: claim } }) => (
-              <ActionIcon
-                component={Link}
-                to={`${claim.id}`}
-                variant="subtle"
-                size="sm"
-                aria-label="View claim"
-              >
-                <TablerIcon name="eye" size={14} />
-              </ActionIcon>
-            ),
-          },
-        ]}
+        columns={columns}
         renderActions={() => (
           <Select
             placeholder="Status"
@@ -83,6 +66,11 @@ const columns: ColumnDef<Claim>[] = [
     header: 'Claim Ref',
     accessorKey: 'claimNumber',
     enableHiding: false,
+    cell: ({ row: { original } }) => (
+      <Anchor component={Link} to={original.id} size="sm">
+        {original.claimNumber}
+      </Anchor>
+    ),
   },
   {
     header: 'Claimant',

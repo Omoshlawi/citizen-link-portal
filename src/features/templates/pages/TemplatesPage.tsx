@@ -1,6 +1,16 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { Link } from 'react-router-dom';
-import { ActionIcon, Anchor, Badge, Button, Group, Menu, Select, Stack, TextInput } from '@mantine/core';
+import {
+  ActionIcon,
+  Anchor,
+  Badge,
+  Button,
+  Group,
+  Menu,
+  Select,
+  Stack,
+  TextInput,
+} from '@mantine/core';
 import {
   DashboardPageHeader,
   launchWorkspace,
@@ -21,8 +31,17 @@ const TYPE_OPTIONS = [
 ];
 
 const TemplatesPage = () => {
-  const { page, pageSize, search, searchInput, setSearchInput, searchParams, setFilter, setPage, setPageSize } =
-    useTableUrlFilters();
+  const {
+    page,
+    pageSize,
+    search,
+    searchInput,
+    setSearchInput,
+    searchParams,
+    setFilter,
+    setPage,
+    setPageSize,
+  } = useTableUrlFilters();
   const typeFilter = searchParams.get('type') ?? null;
 
   const templatesAsync = useTemplates({
@@ -65,13 +84,6 @@ const TemplatesPage = () => {
                 <Menu.Dropdown>
                   <Menu.Label>Actions</Menu.Label>
                   <Menu.Divider />
-                  <Menu.Item
-                    leftSection={<TablerIcon name="eye" size={14} />}
-                    component={Link}
-                    to={template.key}
-                  >
-                    View Details
-                  </Menu.Item>
                   <SystemAuthorized
                     permissions={{ templates: ['update'] }}
                     unauthorizedAction={{ type: 'hide' }}
@@ -158,7 +170,7 @@ const columns: ColumnDef<Template>[] = [
     accessorKey: 'name',
     header: 'Name',
     cell: ({ row: { original } }) => (
-      <Anchor variant="subtle" component={Link} to={original.key} style={{ color: 'inherit' }}>
+      <Anchor component={Link} to={original.key} size="sm">
         {original.name}
       </Anchor>
     ),

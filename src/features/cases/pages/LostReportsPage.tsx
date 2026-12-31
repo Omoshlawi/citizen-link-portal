@@ -46,7 +46,7 @@ const LostReportsPage = () => {
       header: 'Case No.',
       accessorKey: 'caseNumber',
       cell: ({ row: { original } }) => (
-        <Anchor component={Link} to={to(`lost-reports/${original.id}`)}>
+        <Anchor component={Link} to={to(`lost-reports/${original.id}`)} size="sm">
           {original.caseNumber}
         </Anchor>
       ),

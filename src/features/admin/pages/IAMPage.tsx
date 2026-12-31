@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
-import { Outlet, useNavigate } from 'react-router-dom';
+import { Link, Outlet } from 'react-router-dom';
 import {
   ActionIcon,
+  Anchor,
   Badge,
   Box,
   Divider,
@@ -39,7 +40,6 @@ export const UsersTab = () => {
   const offset = (page - 1) * pageSize;
   const usersAsync = useUsers({ limit: pageSize, offset, ...(search && { searchValue: search }) });
   const { removeUser, revokeAllUserSessions } = useUsersApi();
-  const navigate = useNavigate();
 
   const handleRemove = (user: User) => {
     modals.openConfirmModal({
@@ -163,7 +163,11 @@ export const UsersTab = () => {
       {
         header: 'Name',
         accessorKey: 'name',
-        cell: ({ row: { original: user } }) => user.name,
+        cell: ({ row: { original: user } }) => (
+          <Anchor component={Link} to={`/dashboard/users/${user.id}`} size="sm">
+            {user.name}
+          </Anchor>
+        ),
       },
       {
         header: 'Email',
@@ -214,12 +218,6 @@ export const UsersTab = () => {
             <Menu.Dropdown>
               <Menu.Label>Manage User</Menu.Label>
               <Menu.Divider />
-              <Menu.Item
-                leftSection={<TablerIcon name="eye" size={14} />}
-                onClick={() => navigate(`/dashboard/users/${user.id}`)}
-              >
-                View Details
-              </Menu.Item>
               <Menu.Item
                 leftSection={<TablerIcon name="userShield" size={14} />}
                 onClick={() => handleLaunchSetRole(user)}

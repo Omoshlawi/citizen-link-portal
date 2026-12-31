@@ -99,7 +99,7 @@ const DocumentCasesTable = () => {
         enableHiding: false,
         cell({ row: { original: documentCase } }) {
           return (
-            <Anchor component={Link} to={to(`cases/${documentCase.id}`)}>
+            <Anchor component={Link} to={to(`cases/${documentCase.id}`)} size="sm">
               {documentCase.caseNumber}
             </Anchor>
           );

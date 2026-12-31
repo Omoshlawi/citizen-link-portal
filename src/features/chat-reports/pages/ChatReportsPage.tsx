@@ -1,12 +1,11 @@
 import { ColumnDef } from '@tanstack/react-table';
 import { Link } from 'react-router-dom';
-import { ActionIcon, Badge, Group, Select, Stack, Text } from '@mantine/core';
+import { Anchor, Badge, Group, Select, Stack, Text } from '@mantine/core';
 import {
   DashboardPageHeader,
   StateFullDataTable,
   StatusBadge,
   SystemAuthorized,
-  TablerIcon,
 } from '@/components';
 import { useTableUrlFilters } from '@/hooks/useTableUrlFilters';
 import { formatDate } from '@/lib/utils';
@@ -47,24 +46,7 @@ const ChatReportsPage = () => {
           {...reportsAsync}
           data={reportsAsync.reports}
           nothingFoundMessage="No reports match these filters."
-          columns={[
-            ...columns,
-            {
-              id: 'actions',
-              size: 40,
-              cell: ({ row: { original: report } }) => (
-                <ActionIcon
-                  component={Link}
-                  to={report.id}
-                  variant="subtle"
-                  size="sm"
-                  aria-label="Review report"
-                >
-                  <TablerIcon name="eye" size={14} />
-                </ActionIcon>
-              ),
-            },
-          ]}
+          columns={columns}
           renderActions={() => (
             <Group gap="xs">
               <Select
@@ -125,9 +107,9 @@ const columns: ColumnDef<ChatReport>[] = [
     accessorKey: 'content',
     header: 'Reported reply',
     cell: ({ row: { original } }) => (
-      <Text size="sm" lineClamp={2} maw={420}>
+      <Anchor component={Link} to={original.id} size="sm" lineClamp={2} maw={420}>
         {original.content}
-      </Text>
+      </Anchor>
     ),
   },
   {

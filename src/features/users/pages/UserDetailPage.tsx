@@ -21,7 +21,7 @@ const UserDetailPage = () => {
     return (
       <Stack align="center" p="xl" gap="md">
         <Title order={3}>User not found</Title>
-        <Button variant="outline" onClick={() => navigate('/dashboard/users')}>
+        <Button variant="outline" onClick={() => navigate('/dashboard/iam/users')}>
           Back to Users
         </Button>
       </Stack>
@@ -37,7 +37,7 @@ const UserDetailPage = () => {
         traiiling={
           <Button
             variant="default"
-            onClick={() => navigate('/dashboard/users')}
+            onClick={() => navigate('/dashboard/iam/users')}
             leftSection={<TablerIcon name="arrowLeft" size={16} />}
           >
             Back

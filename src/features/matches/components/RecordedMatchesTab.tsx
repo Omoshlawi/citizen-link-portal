@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ActionIcon, Badge, Select, Stack, Text, TextInput } from '@mantine/core';
+import { Anchor, Badge, Select, Stack, Text, TextInput } from '@mantine/core';
 import { StateFullDataTable, StatusBadge, TablerIcon } from '@/components';
 import { useTableUrlFilters } from '@/hooks/useTableUrlFilters';
 import { formatDate } from '@/lib/utils';
@@ -88,9 +88,9 @@ export const RecordedMatchesTab = () => {
         accessorKey: 'matchNumber',
         enableHiding: false,
         cell: ({ row: { original } }) => (
-          <Text size="sm" ff="monospace" fw={500}>
+          <Anchor component={Link} to={original.id} size="sm">
             {original.matchNumber}
-          </Text>
+          </Anchor>
         ),
       },
       {
@@ -190,21 +190,6 @@ export const RecordedMatchesTab = () => {
         header: 'Matched On',
         accessorKey: 'createdAt',
         cell: ({ row: { original } }) => formatDate(original.createdAt),
-      },
-      {
-        id: 'actions',
-        size: 40,
-        cell: ({ row: { original } }) => (
-          <ActionIcon
-            component={Link}
-            to={`${original.id}`}
-            variant="subtle"
-            size="sm"
-            aria-label="View match"
-          >
-            <TablerIcon name="eye" size={14} />
-          </ActionIcon>
-        ),
       },
     ],
     []
