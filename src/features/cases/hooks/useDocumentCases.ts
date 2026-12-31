@@ -273,6 +273,11 @@ export const useDocumentCaseApi = () => {
     mutate('/documents/cases');
   };
 
+  const rematch = async (caseId: string, caseType: CaseType) => {
+    const lost = caseType === CaseType.LOST ? 'lost/' : '';
+    await apiFetch(`/documents/cases/${lost}${caseId}/rematch`, { method: 'POST', params });
+  };
+
   return {
     createFoundDocumentCase,
     updateFoundDocumentCase,
@@ -285,6 +290,7 @@ export const useDocumentCaseApi = () => {
     rejectFoundDocumentCase,
     resolveExtractionFailure,
     retryExtraction,
+    rematch,
     anonymizeCase,
   };
 };

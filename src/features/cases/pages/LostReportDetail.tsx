@@ -1,10 +1,17 @@
 import { Outlet, useParams } from 'react-router-dom';
-import { Group, Stack, Text } from '@mantine/core';
-import { DashboardPageHeader, ErrorState, RouteTab, RouteTabs, StatusBadge } from '@/components';
+import { Button, Group, Stack, Text } from '@mantine/core';
+import {
+  DashboardPageHeader,
+  ErrorState,
+  RouteTab,
+  RouteTabs,
+  StatusBadge,
+  TablerIcon,
+} from '@/components';
 import { TablerIconName } from '@/components/TablerIcon';
 import { useDashboard } from '@/features/dashboard/navigation/useDashboard';
 import { LostReportProgress } from '../components';
-import { useLostReport } from '../hooks';
+import { useLostReport, useRematch } from '../hooks';
 import { CaseType, LostDocumentCaseStatus } from '../types';
 import { CaseDetailContext } from './DocumentCaseDetail';
 import DocumentCaseDetailSkeleton from './DocumentCaseDetailSkeleton';
@@ -17,11 +24,12 @@ const TABS: RouteTab[] = [
   { value: 'additional', label: 'Additional', icon: 'fileText' },
 ];
 
-/** A citizen's lost report, to look at only: it stays theirs to change. */
+/** A citizen's lost report. It stays theirs to change; staff can only look and check for matches. */
 const LostReportDetail = () => {
   const { to } = useDashboard();
   const { reportId } = useParams<{ reportId: string }>();
   const { report, isLoading, error } = useLostReport(reportId);
+  const { rematch, isMatching } = useRematch(reportId ?? '', CaseType.LOST);
 
   if (isLoading) {
     return <DocumentCaseDetailSkeleton />;
@@ -57,6 +65,18 @@ const LostReportDetail = () => {
             )}
           </Group>
         )}
+        traiiling={
+          status === LostDocumentCaseStatus.SUBMITTED && (
+            <Button
+              variant="light"
+              leftSection={<TablerIcon name="refresh" size={14} />}
+              onClick={rematch}
+              loading={isMatching}
+            >
+              Check for Matches
+            </Button>
+          )
+        }
       />
       <LostReportProgress progress={report.progress} />
       <Stack gap="md">

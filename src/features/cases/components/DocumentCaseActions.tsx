@@ -10,6 +10,7 @@ import ResolveExtractionForm from '../forms/ResolveExtractionForm';
 import UpdateCasedetailsForm from '../forms/UpdateCasedetailsForm';
 import UpdateDocumentinfoForm from '../forms/UpdateDocumentinfoForm';
 import VerifyFoundDocumentCaseForm from '../forms/VerifyFoundDocumentCaseForm';
+import { useRematch } from '../hooks';
 import {
   CaseType,
   DocumentCase,
@@ -34,6 +35,7 @@ const DocumentCaseActions: React.FC<DocumentCaseActionsProps> = ({
 }) => {
   const { permissions: platform } = useMyPermissions();
   const { may } = useDashboardPermissions();
+  const { rematch, isMatching } = useRematch(documentCase.id, reportType);
   const canUpdate = may('documentCase', 'update');
   const canVerify = may('documentCase', 'verify');
   const canReject = may('documentCase', 'reject');
@@ -181,6 +183,15 @@ const DocumentCaseActions: React.FC<DocumentCaseActionsProps> = ({
                 </Menu.Item>
               )}
             </>
+          )}
+          {reportType === 'FOUND' && canVerify && status === FoundDocumentCaseStatus.VERIFIED && (
+            <Menu.Item
+              leftSection={<TablerIcon name="refresh" size={14} />}
+              onClick={rematch}
+              disabled={isMatching}
+            >
+              Check for Matches
+            </Menu.Item>
           )}
           {canAnonymize && !documentCase.anonymizedAt && !documentCase.voided && (
             <>
