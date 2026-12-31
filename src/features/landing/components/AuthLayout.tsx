@@ -20,14 +20,16 @@ const AuthLayout = () => {
     <AppShell>
       <AppShell.Main p={0}>
         <Grid gutter={0} style={{ minHeight: '100vh' }}>
-          {/* Left panel: brand identity */}
+          {/* Left panel: brand identity. Stays in place while a long form scrolls. */}
           <Grid.Col
             span={{ base: 12, md: 5, lg: 5 }}
             style={{
               background:
                 'linear-gradient(160deg, var(--mantine-color-civicNavy-7) 0%, var(--mantine-color-civicNavy-9) 100%)',
               color: 'white',
-              position: 'relative',
+              position: 'sticky',
+              top: 0,
+              height: '100vh',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
